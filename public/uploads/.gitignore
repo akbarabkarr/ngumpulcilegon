@@ -1,0 +1,4 @@
+# Direktori upload (runtime).
+# Isi direktori ini tidak di-commit.
+*
+!.gitignore

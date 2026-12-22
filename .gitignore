@@ -1,0 +1,32 @@
+# Environment & kredensial
+.env
+.env.*
+!.env.example
+
+# Dependency
+/vendor/
+/node_modules/
+
+# Log & cache
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/cache/*
+!/storage/cache/.gitignore
+/storage/private/*
+!/storage/private/.gitignore
+
+# Upload pengguna
+/public/uploads/*
+!/public/uploads/.gitignore
+!/public/uploads/.htaccess
+!/public/uploads/**/.gitignore
+
+# Editor & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Artefak
+*.log
+*.sqlite

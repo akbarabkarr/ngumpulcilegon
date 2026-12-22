@@ -1,0 +1,24 @@
+# ==========================================================
+# NGUMPULCILEGON — Root .htaccess
+# File ini aktif bila document root mengarah ke root proyek.
+# Seluruh request publik diarahkan ke direktori /public.
+# ==========================================================
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Tolak akses langsung ke file sensitif
+    RewriteRule ^(\.env.*|composer\.(json|lock)|README\.md|INFO\.md)$ - [F,L]
+
+    # Tolak akses ke direktori internal
+    RewriteRule ^(app|routes|views|storage|database)(/|$) - [F,L]
+
+    # Arahkan seluruh request ke public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

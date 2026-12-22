@@ -1,0 +1,30 @@
+# ==========================================================
+# NGUMPULCILEGON — Public .htaccess
+# Document root production harus mengarah ke direktori ini.
+# ==========================================================
+
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses ke dotfiles
+    RewriteRule (^|/)\. - [F,L]
+
+    # File dan direktori yang benar-benar ada dilayani langsung
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Semua request lain masuk ke front controller
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>
