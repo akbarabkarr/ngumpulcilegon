@@ -36,7 +36,7 @@ $reputationStatus = (string) ($organizer['reputation_status'] ?? 'new');
 $reputationLabel = $reputationStatus === 'good' ? 'Baik' : 'Baru';
 $reputationVariant = $reputationStatus === 'good' ? 'success' : 'neutral';
 ?>
-<div class="page-shell is-narrow">
+<div class="page-shell is-narrow profile-shell">
     <div class="page-heading">
         <div class="page-heading-copy">
             <h1>Profil Saya</h1>

@@ -34,7 +34,7 @@ $eventStatusMap = EventManagementService::eventStatusMeta();
 
 <style>[x-cloak]{display:none!important}</style>
 
-<div class="page-shell is-narrow">
+<div class="page-shell is-narrow organizer-public-shell">
     <div class="event-detail-topbar">
         <a href="<?= e(url('/jelajahi')) ?>" class="event-detail-back">
             <i data-lucide="arrow-left" aria-hidden="true"></i>
@@ -50,27 +50,6 @@ $eventStatusMap = EventManagementService::eventStatusMeta();
             <div class="profile-identity">
                 <div class="profile-name-row">
                     <h1 id="organizer-public-name" class="profile-name"><?= e($orgName) ?></h1>
-                </div>
-
-                <div class="profile-meta">
-                    <?= render_component('badge', [
-                        'label' => (string) $statusInfo['label'],
-                        'variant' => (string) $statusInfo['variant'],
-                        'icon' => (string) $statusInfo['icon'],
-                    ]) ?>
-                    <span class="badge <?= $reputationLabel === 'good' ? 'badge-success' : 'badge-neutral' ?> badge-dot">
-                        Reputasi <?= $reputationLabel === 'good' ? 'Baik' : 'Baru' ?>
-                    </span>
-                    <span class="meta-chip">
-                        <i data-lucide="building-2" aria-hidden="true"></i>
-                        <span><?= e((string) ($profile['organization_type'] ?? '-')) ?></span>
-                    </span>
-                    <?php if (!empty($profile['district_name'])): ?>
-                        <span class="meta-chip">
-                            <i data-lucide="map-pin" aria-hidden="true"></i>
-                            <span><?= e((string) $profile['district_name']) ?></span>
-                        </span>
-                    <?php endif; ?>
                 </div>
 
                 <?php if (trim((string) ($profile['description'] ?? '')) !== ''): ?>
@@ -95,6 +74,29 @@ $eventStatusMap = EventManagementService::eventStatusMeta();
                     ]) ?>
                 <?php endif; ?>
             </div>
+        </div>
+    </section>
+
+    <section class="organizer-meta-box" aria-label="Status dan informasi penyelenggara">
+        <div class="organizer-meta-list">
+            <?= render_component('badge', [
+                'label' => (string) $statusInfo['label'],
+                'variant' => (string) $statusInfo['variant'],
+                'icon' => (string) $statusInfo['icon'],
+            ]) ?>
+            <span class="badge <?= $reputationLabel === 'good' ? 'badge-success' : 'badge-neutral' ?> badge-dot">
+                Reputasi <?= $reputationLabel === 'good' ? 'Baik' : 'Baru' ?>
+            </span>
+            <span class="meta-chip">
+                <i data-lucide="building-2" aria-hidden="true"></i>
+                <span><?= e((string) ($profile['organization_type'] ?? '-')) ?></span>
+            </span>
+            <?php if (!empty($profile['district_name'])): ?>
+                <span class="meta-chip">
+                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                    <span><?= e((string) $profile['district_name']) ?></span>
+                </span>
+            <?php endif; ?>
         </div>
     </section>
 
@@ -141,16 +143,6 @@ $eventStatusMap = EventManagementService::eventStatusMeta();
                         <span class="reputation-label">Event Terselenggara</span>
                     </div>
                     <div class="reputation-item">
-                        <span class="reputation-icon" aria-hidden="true"><i data-lucide="users"></i></span>
-                        <span class="reputation-value"><?= (int) $reputation['total_participants'] ?></span>
-                        <span class="reputation-label">Total Peserta</span>
-                    </div>
-                    <div class="reputation-item">
-                        <span class="reputation-icon" aria-hidden="true"><i data-lucide="user-check"></i></span>
-                        <span class="reputation-value"><?= (int) $reputation['total_checkins'] ?></span>
-                        <span class="reputation-label">Total Check-in</span>
-                    </div>
-                    <div class="reputation-item">
                         <span class="reputation-icon" aria-hidden="true"><i data-lucide="ban"></i></span>
                         <span class="reputation-value"><?= (int) $reputation['cancellations'] ?></span>
                         <span class="reputation-label">Event Dibatalkan</span>
@@ -166,15 +158,16 @@ $eventStatusMap = EventManagementService::eventStatusMeta();
     </div>
 
     <?php if ($violations !== []): ?>
-        <section class="card organizer-violations-card" aria-labelledby="organizer-violations-title">
-            <div class="card-header">
-                <div>
-                    <h2 id="organizer-violations-title" class="card-title">Pelanggaran Terkonfirmasi</h2>
-                    <p class="card-subtitle">Hanya pelanggaran yang sudah dikonfirmasi admin melalui investigasi laporan.</p>
+        <section class="card profile-card organizer-public-card organizer-violations-card" aria-labelledby="organizer-violations-title">
+            <div class="profile-card-head">
+                <span class="profile-card-icon" aria-hidden="true"><i data-lucide="shield-alert"></i></span>
+                <div class="profile-card-heading">
+                    <h2 id="organizer-violations-title" class="profile-card-title">Pelanggaran Terkonfirmasi</h2>
+                    <p class="profile-card-subtitle">Hanya pelanggaran yang sudah dikonfirmasi admin melalui investigasi laporan.</p>
                 </div>
-                <span class="badge badge-danger"><?= count($violations) ?></span>
+                <span class="profile-card-count is-danger"><?= count($violations) ?></span>
             </div>
-            <div class="card-body">
+            <div class="profile-card-body">
                 <div class="list-plain">
                     <?php foreach ($violations as $violation): ?>
                         <?php
@@ -205,15 +198,16 @@ $eventStatusMap = EventManagementService::eventStatusMeta();
         </section>
     <?php endif; ?>
 
-    <section class="card organizer-events-card" aria-labelledby="organizer-events-title">
-        <div class="card-header">
-            <div>
-                <h2 id="organizer-events-title" class="card-title">Event Penyelenggara</h2>
-                <p class="card-subtitle">Event yang sudah terbit atau selesai diselenggarakan.</p>
+    <section class="card profile-card organizer-public-card organizer-events-card" aria-labelledby="organizer-events-title">
+        <div class="profile-card-head">
+            <span class="profile-card-icon" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
+            <div class="profile-card-heading">
+                <h2 id="organizer-events-title" class="profile-card-title">Event Penyelenggara</h2>
+                <p class="profile-card-subtitle">Event yang sudah terbit atau selesai diselenggarakan.</p>
             </div>
-            <span class="badge badge-neutral"><?= count($events) ?></span>
+            <span class="profile-card-count"><?= count($events) ?></span>
         </div>
-        <div class="card-body">
+        <div class="profile-card-body">
             <?php if ($events === []): ?>
                 <?= render_component('empty-state', [
                     'compact' => true,

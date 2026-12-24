@@ -51,6 +51,20 @@ final class OrganizerProfileService
     }
 
     /**
+     * Normalisasi teks input profil: rapikan spasi berlebih lalu trim.
+     */
+    private function cleanText(mixed $value): string
+    {
+        if (!is_scalar($value)) {
+            return '';
+        }
+
+        $text = preg_replace('/\s+/u', ' ', (string) $value);
+
+        return trim($text ?? '');
+    }
+
+    /**
      * @return array<string, array{label: string, variant: string, icon: string, hint: string}>
      */
     public static function verificationMeta(): array

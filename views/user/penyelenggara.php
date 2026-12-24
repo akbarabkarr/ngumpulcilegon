@@ -68,6 +68,10 @@ $fieldError = static function (string $key) use ($errors): string {
             <span class="organizer-status-icon" aria-hidden="true">
                 <i data-lucide="<?= e((string) $statusMeta['icon']) ?>"></i>
             </span>
+            <div class="organizer-status-copy">
+                <p class="organizer-status-title">Status Penyelenggara</p>
+                <p class="organizer-status-hint">Verifikasi dan reputasi profil Anda.</p>
+            </div>
             <div class="organizer-status-badges">
                 <?= render_component('badge', [
                     'label' => (string) $statusMeta['label'],
@@ -173,28 +177,19 @@ $fieldError = static function (string $key) use ($errors): string {
     </section>
 
     <section class="card organizer-reputation-card" aria-labelledby="organizer-reputation-title">
-        <div class="card-header">
-            <div>
-                <h2 id="organizer-reputation-title" class="card-title">Reputasi Penyelenggara</h2>
-                <p class="card-subtitle">Data faktual kegiatan yang sudah berjalan.</p>
+        <div class="profile-card-head">
+            <span class="profile-card-icon" aria-hidden="true"><i data-lucide="award"></i></span>
+            <div class="profile-card-heading">
+                <h2 id="organizer-reputation-title" class="profile-card-title">Reputasi Penyelenggara</h2>
+                <p class="profile-card-subtitle">Data faktual kegiatan yang sudah berjalan.</p>
             </div>
         </div>
-        <div class="card-body">
+        <div class="profile-card-body">
             <div class="reputation-grid">
                 <div class="reputation-item">
                     <span class="reputation-icon" aria-hidden="true"><i data-lucide="calendar-check"></i></span>
                     <span class="reputation-value"><?= (int) $reputation['events_organized'] ?></span>
                     <span class="reputation-label">Event Terselenggara</span>
-                </div>
-                <div class="reputation-item">
-                    <span class="reputation-icon" aria-hidden="true"><i data-lucide="users"></i></span>
-                    <span class="reputation-value"><?= (int) $reputation['total_participants'] ?></span>
-                    <span class="reputation-label">Total Peserta</span>
-                </div>
-                <div class="reputation-item">
-                    <span class="reputation-icon" aria-hidden="true"><i data-lucide="user-check"></i></span>
-                    <span class="reputation-value"><?= (int) $reputation['total_checkins'] ?></span>
-                    <span class="reputation-label">Total Check-in</span>
                 </div>
                 <div class="reputation-item">
                     <span class="reputation-icon" aria-hidden="true"><i data-lucide="ban"></i></span>
