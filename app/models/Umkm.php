@@ -92,7 +92,7 @@ final class Umkm extends Model
      */
     private static function publicWhere(array $filters, array &$params): string
     {
-        $conditions = ["u.status = 'active'"];
+        $conditions = ["u.status = 'active'", "u.verification_status = 'approved'"];
         $q = trim((string) ($filters['q'] ?? ''));
 
         if ($q !== '') {
@@ -179,8 +179,8 @@ final class Umkm extends Model
 
         return Database::select(
             'SELECT ' . self::LIST_COLUMNS . ' ' . self::LIST_JOINS . "
-             WHERE u.status = 'active' AND u.is_featured = 1
-             ORDER BY (u.verification_status = 'approved') DESC, u.updated_at DESC, u.id DESC
+             WHERE u.status = 'active' AND u.verification_status = 'approved' AND u.is_featured = 1
+             ORDER BY u.updated_at DESC, u.id DESC
              LIMIT " . $limit,
         );
     }
@@ -196,7 +196,7 @@ final class Umkm extends Model
 
         return Database::select(
             'SELECT ' . self::LIST_COLUMNS . ' ' . self::LIST_JOINS . "
-             WHERE u.status = 'active'
+             WHERE u.status = 'active' AND u.verification_status = 'approved'
              ORDER BY u.created_at DESC, u.id DESC
              LIMIT " . $limit,
         );
@@ -246,9 +246,45 @@ final class Umkm extends Model
     {
         return Database::selectOne(
             'SELECT ' . self::LIST_COLUMNS . ' ' . self::LIST_JOINS . "
-             WHERE u.slug = ? AND u.status = 'active'
+             WHERE u.slug = ? AND u.status = 'active' AND u.verification_status = 'approved'
              LIMIT 1",
             [$slug],
+        );
+    }
+
+    /**
+     * Semua profil UMKM milik satu akun pengguna (UMKM Saya).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function ownedByUserId(int $userId): array
+    {
+        if ($userId < 1) {
+            return [];
+        }
+
+        return Database::select(
+            'SELECT ' . self::LIST_COLUMNS . ' ' . self::LIST_JOINS . '
+             WHERE u.user_id = ?
+             ORDER BY u.created_at DESC, u.id DESC',
+            [$userId],
+        );
+    }
+
+    /**
+     * Profil UMKM milik akun pengguna (pemilik produk).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function findByOwnerUserId(int $userId): ?array
+    {
+        if ($userId < 1) {
+            return null;
+        }
+
+        return Database::selectOne(
+            'SELECT * FROM umkm_profiles WHERE user_id = ? ORDER BY id ASC LIMIT 1',
+            [$userId],
         );
     }
 

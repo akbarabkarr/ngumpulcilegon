@@ -127,6 +127,12 @@ $longitude = (string) ($umkm['longitude_label'] ?? '');
                                     <?= e($contact) ?>
                                 </span>
                             <?php endif; ?>
+                            <?php if (trim((string) ($umkm['whatsapp'] ?? '')) !== ''): ?>
+                                <span class="place-chip is-lg">
+                                    <i data-lucide="message-circle" aria-hidden="true"></i>
+                                    WhatsApp: <?= e((string) $umkm['whatsapp']) ?>
+                                </span>
+                            <?php endif; ?>
                         </div>
                     </section>
                 <?php endif; ?>
@@ -221,4 +227,54 @@ $longitude = (string) ($umkm['longitude_label'] ?? '');
             </aside>
         </div>
     </article>
+
+    <?php
+    $products = is_array($products ?? null) ? $products : [];
+    $productCount = (int) ($productCount ?? count($products));
+    $isOwner = !empty($isOwner ?? false);
+    ?>
+    <section class="umkm-catalog-section" aria-labelledby="umkm-catalog-title" id="katalog-produk">
+        <div class="umkm-catalog-head">
+            <div>
+                <h2 id="umkm-catalog-title" class="umkm-catalog-title">Katalog Produk</h2>
+                <p class="umkm-catalog-desc">
+                    <?= $productCount === 0
+                        ? 'UMKM ini belum menambahkan produk ke etalase digital.'
+                        : $productCount . ' produk dari ' . e($name) ?>
+                </p>
+            </div>
+            <div class="product-hero-actions">
+                <?php if ($isOwner): ?>
+                    <a href="<?= e(url('/produk/saya')) ?>" class="btn btn-secondary btn-md">
+                        <i data-lucide="pencil" class="btn-icon-left" aria-hidden="true"></i>
+                        <span class="btn-label">Kelola Produk</span>
+                    </a>
+                    <a href="<?= e(url('/produk/buat')) ?>" class="btn btn-primary btn-md">
+                        <i data-lucide="plus" class="btn-icon-left" aria-hidden="true"></i>
+                        <span class="btn-label">Tambah Produk</span>
+                    </a>
+                <?php else: ?>
+                    <a href="<?= e(url('/produk?umkm=' . rawurlencode($slug))) ?>" class="btn btn-secondary btn-md">
+                        <i data-lucide="shopping-bag" class="btn-icon-left" aria-hidden="true"></i>
+                        <span class="btn-label">Lihat di Katalog Produk</span>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <?php if ($products === []): ?>
+            <?= render_component('empty-state', [
+                'compact' => true,
+                'title' => 'Belum ada produk',
+                'description' => 'UMKM ini belum menampilkan produk apa pun. Hubungi pemilik usaha untuk informasi produk yang tersedia.',
+                'variant' => 'empty',
+            ]) ?>
+        <?php else: ?>
+            <div class="product-grid">
+                <?php foreach ($products as $product): ?>
+                    <?= render_component('product-card', ['product' => $product, 'showUmkm' => false]) ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
 </div>

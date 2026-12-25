@@ -1,12 +1,13 @@
 (function () {
     'use strict';
 
-    var GROUP_ORDER = ['event', 'komunitas', 'tempat', 'umkm', 'pengguna'];
+    var GROUP_ORDER = ['event', 'komunitas', 'tempat', 'umkm', 'produk', 'pengguna'];
     var GROUP_LABELS = {
         event: 'Event',
         komunitas: 'Komunitas',
         tempat: 'Tempat',
         umkm: 'UMKM',
+        produk: 'Produk',
         pengguna: 'Pengguna'
     };
 
@@ -367,6 +368,18 @@
                     item.category && item.category.name,
                     item.district && item.district.name ? 'Kec. ' + item.district.name : '',
                     item.is_verified ? 'Terverifikasi' : ''
+                ])
+            };
+        }
+        if (group === 'produk') {
+            return {
+                url: item.detail_url || '#',
+                thumb: thumbNode('produk', item.photo_url || '', (item.category && item.category.icon) || 'package', ''),
+                title: item.name || 'Produk',
+                meta: metaText([
+                    item.price_label,
+                    item.umkm && item.umkm.name,
+                    item.category && item.category.name
                 ])
             };
         }

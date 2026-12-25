@@ -16,7 +16,7 @@ use App\Core\Response;
  */
 final class AdminEvidenceController extends Controller
 {
-    private const FOLDERS = ['verification', 'reports', 'community_verification'];
+    private const FOLDERS = ['verification', 'reports', 'community_verification', 'umkm_verification'];
 
     private const MIMES = [
         'image/jpeg' => 'jpg',

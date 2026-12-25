@@ -25,8 +25,11 @@ final class UmkmService
     public static function verificationMeta(): array
     {
         return [
+            'draft' => ['label' => 'Draft', 'variant' => 'neutral', 'icon' => 'file-pen'],
             'unverified' => ['label' => 'Belum Terverifikasi', 'variant' => 'neutral', 'icon' => 'shield'],
-            'pending' => ['label' => 'Menunggu Verifikasi', 'variant' => 'warning', 'icon' => 'clock'],
+            'pending' => ['label' => 'Menunggu Moderasi', 'variant' => 'warning', 'icon' => 'clock'],
+            'under_review' => ['label' => 'Sedang Diperiksa', 'variant' => 'info', 'icon' => 'search'],
+            'needs_revision' => ['label' => 'Membutuhkan Perbaikan', 'variant' => 'warning', 'icon' => 'triangle-alert'],
             'approved' => ['label' => 'Terverifikasi', 'variant' => 'success', 'icon' => 'shield-check'],
             'rejected' => ['label' => 'Verifikasi Ditolak', 'variant' => 'danger', 'icon' => 'shield-x'],
         ];
@@ -219,6 +222,12 @@ final class UmkmService
         $longitude = $hasLocation ? (float) $lngRaw : 0.0;
         $verificationStatus = (string) ($row['verification_status'] ?? 'unverified');
         $contact = trim((string) ($row['contact'] ?? ''));
+        $whatsapp = trim((string) ($row['whatsapp'] ?? ''));
+        $contactUrl = $this->contactUrl($whatsapp);
+
+        if ($contactUrl === '') {
+            $contactUrl = $this->contactUrl($contact);
+        }
 
         return [
             'id' => (int) ($row['id'] ?? 0),
@@ -256,7 +265,9 @@ final class UmkmService
             'gallery' => $galleryUrls,
             'opening_hours' => trim((string) ($row['opening_hours'] ?? '')),
             'contact' => $contact,
-            'contact_url' => $this->contactUrl($contact),
+            'whatsapp' => $whatsapp,
+            'owner_name' => trim((string) ($row['owner_name'] ?? '')),
+            'contact_url' => $contactUrl,
             'verification_status' => $verificationStatus,
             'is_verified' => $verificationStatus === 'approved',
             'is_featured' => (int) ($row['is_featured'] ?? 0) === 1,

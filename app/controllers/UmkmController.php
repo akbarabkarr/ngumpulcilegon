@@ -10,6 +10,7 @@ use App\Core\Response;
 use App\Models\SavedUmkm;
 use App\Models\Umkm;
 use App\Services\CilegonGeoService;
+use App\Services\ProductCatalogService;
 use App\Services\UmkmService;
 
 /**
@@ -72,10 +73,17 @@ final class UmkmController extends UserController
             abort(404, 'UMKM tidak ditemukan.');
         }
 
+        $products = (new ProductCatalogService())->forUmkm((int) $umkm['id']);
+        $rawUmkm = Umkm::find((int) $umkm['id']);
+        $isOwner = $rawUmkm !== null && (int) ($rawUmkm['user_id'] ?? 0) === (int) $user['id'];
+
         return $this->page('user.umkm-detail', 'umkm', [
             'title' => (string) $umkm['name'] . ' — UMKM Cilegon — ' . config('app.name'),
             'metaDescription' => mb_strimwidth((string) $umkm['description'], 0, 155, '…', 'UTF-8'),
             'umkm' => $umkm,
+            'products' => $products,
+            'productCount' => count($products),
+            'isOwner' => $isOwner,
             'useLeaflet' => true,
             'includeUmkmScript' => true,
             'includeUmkmMapScript' => true,

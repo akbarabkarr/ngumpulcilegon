@@ -17,21 +17,23 @@ $labels = is_array($search['labels'] ?? null) ? $search['labels'] : [];
 $total = (int) ($search['total'] ?? 0);
 $umkmAvailable = !empty($search['umkmAvailable']);
 
-$tabOrder = ['semua', 'event', 'komunitas', 'tempat', 'umkm', 'pengguna'];
+$tabOrder = ['semua', 'event', 'komunitas', 'tempat', 'umkm', 'produk', 'pengguna'];
 $typeIcons = [
     'semua' => 'layout-grid',
     'event' => 'calendar-days',
     'komunitas' => 'users-round',
     'tempat' => 'map-pin',
     'umkm' => 'store',
+    'produk' => 'shopping-bag',
     'pengguna' => 'user-round',
 ];
-$groupOrder = ['event', 'komunitas', 'tempat', 'umkm', 'pengguna'];
+$groupOrder = ['event', 'komunitas', 'tempat', 'umkm', 'produk', 'pengguna'];
 $groupTitles = [
     'event' => 'Event',
     'komunitas' => 'Komunitas',
     'tempat' => 'Tempat',
     'umkm' => 'UMKM',
+    'produk' => 'Produk',
     'pengguna' => 'Pengguna',
 ];
 
@@ -44,6 +46,7 @@ $categoryOptions = match ($type) {
     'komunitas' => $options['communityCategories'] ?? [],
     'tempat' => $options['placeCategories'] ?? [],
     'umkm' => $options['umkmCategories'] ?? [],
+    'produk' => $options['umkmCategories'] ?? [],
     default => [],
 };
 $districtOptions = $options['districts'] ?? [];
@@ -75,7 +78,7 @@ $buildUrl = static function (string $targetType, bool $resetFilters = false) use
 $visibleTotal = $type === 'semua' ? $total : (int) ($counts[$type] ?? 0);
 $stats = [];
 if ($q !== '') {
-    foreach (['event', 'komunitas', 'tempat', 'pengguna'] as $statKey) {
+    foreach (['event', 'komunitas', 'tempat', 'umkm', 'produk', 'pengguna'] as $statKey) {
         $stats[] = ['value' => (string) ((int) ($counts[$statKey] ?? 0)), 'label' => $groupTitles[$statKey]];
     }
 }
@@ -91,8 +94,8 @@ if ($q !== '') {
     'search' => [
         'action' => url('/cari'),
         'inputId' => 'search-page-input',
-        'label' => 'Cari event, komunitas, tempat, UMKM, atau pengguna',
-        'placeholder' => 'Cari event, komunitas, tempat, UMKM, atau pengguna...',
+        'label' => 'Cari event, komunitas, tempat, UMKM, produk, atau pengguna',
+        'placeholder' => 'Cari event, komunitas, tempat, UMKM, produk, atau pengguna...',
         'buttonLabel' => 'Cari',
         'value' => $q,
         'hidden' => ['type' => $type === 'semua' ? '' : $type],
@@ -190,7 +193,7 @@ if ($q !== '') {
                     </div>
                 <?php else: ?>
                     <input type="hidden" name="q" value="<?= e($q) ?>">
-                    <?php if ($type !== 'umkm' || $categoryOptions !== []): ?>
+                    <?php if (($type !== 'umkm' && $type !== 'produk') || $categoryOptions !== []): ?>
                         <div class="sr-filter-field">
                             <label for="sr-filter-category">Kategori</label>
                             <select id="sr-filter-category" name="category">
@@ -303,6 +306,12 @@ if ($q !== '') {
                         <div class="places-grid umkm-grid sr-grid">
                             <?php foreach ($items as $umkm): ?>
                                 <?= render_component('umkm-card', ['umkm' => $umkm]) ?>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php elseif ($groupKey === 'produk'): ?>
+                        <div class="product-grid sr-grid">
+                            <?php foreach ($items as $product): ?>
+                                <?= render_component('product-card', ['product' => $product, 'showUmkm' => true]) ?>
                             <?php endforeach; ?>
                         </div>
                     <?php elseif ($groupKey === 'pengguna'): ?>

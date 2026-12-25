@@ -65,6 +65,8 @@ $metaDescription = $metaDescription ?? 'NGUMPULCILEGON — pusat informasi dan p
 <link rel="stylesheet" href="<?= e(asset('css/places.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/umkm.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/produk.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/umkm-registration.css')) ?>">
 <?php if (!empty($useAdminCss)): ?>
 <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">
 <?php endif; ?>
@@ -87,6 +89,12 @@ $metaDescription = $metaDescription ?? 'NGUMPULCILEGON — pusat informasi dan p
 <?php endif; ?>
 <?php if (!empty($includeUmkmScript)): ?>
 <script defer src="<?= e(asset('js/umkm.js')) ?>"></script>
+<?php endif; ?>
+<?php if (!empty($includeProdukScript)): ?>
+<script defer src="<?= e(asset('js/produk.js')) ?>"></script>
+<?php endif; ?>
+<?php if (!empty($includeUmkmRegistrationScript)): ?>
+<script defer src="<?= e(asset('js/umkm-registration.js')) ?>"></script>
 <?php endif; ?>
 <?php if (!empty($includeUmkmMapScript)): ?>
 <script defer src="<?= e(asset('js/umkm-map.js')) ?>"></script>

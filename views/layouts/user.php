@@ -27,7 +27,7 @@ $bottomNav = is_array($navConfig['mobile'] ?? null) ? $navConfig['mobile'] : [];
 $quickAction = is_array($navConfig['quick_action'] ?? null) ? $navConfig['quick_action'] : null;
 $notificationUnreadUrl = url('/api/notifications/unread');
 
-$accountActive = in_array($activeNav, ['profil', 'aktivitas', 'saya', 'tersimpan', 'laporan'], true);
+$accountActive = in_array($activeNav, ['profil', 'aktivitas', 'saya', 'tersimpan', 'laporan', 'produk'], true);
 
 $includeSearchScript = true;
 
@@ -117,6 +117,8 @@ require __DIR__ . '/_head.php';
                                 ['key' => 'profil', 'label' => 'Profil Saya', 'href' => '/profil', 'icon' => 'user-round'],
                                 ['key' => 'tempat', 'label' => 'Cilegon Places', 'href' => '/tempat', 'icon' => 'map-pin'],
                                 ['key' => 'umkm', 'label' => 'UMKM Cilegon', 'href' => '/umkm', 'icon' => 'store'],
+                                ['key' => 'umkm_saya', 'label' => 'UMKM Saya', 'href' => '/umkm/saya', 'icon' => 'briefcase-business'],
+                                ['key' => 'produk', 'label' => 'Katalog Produk', 'href' => '/produk', 'icon' => 'shopping-bag'],
                                 ['key' => 'komunitas', 'label' => 'Komunitas', 'href' => '/komunitas', 'icon' => 'users-round'],
                                 ['key' => 'aktivitas', 'label' => 'Aktivitas', 'href' => '/aktivitas', 'icon' => 'activity'],
                                 ['key' => 'saya', 'label' => 'Event Saya', 'href' => '/event/saya', 'icon' => 'calendar-plus'],

@@ -14,6 +14,7 @@ use App\Models\PlaceCategory;
 use App\Models\SavedUmkm;
 use App\Models\Umkm;
 use App\Models\UmkmCategory;
+use App\Models\UmkmProduct;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -25,7 +26,7 @@ use DateTimeZone;
  */
 final class GlobalSearchService
 {
-    public const TYPES = ['semua', 'event', 'komunitas', 'tempat', 'umkm', 'pengguna'];
+    public const TYPES = ['semua', 'event', 'komunitas', 'tempat', 'umkm', 'produk', 'pengguna'];
 
     public const TYPE_LABELS = [
         'semua' => 'Semua',
@@ -33,6 +34,7 @@ final class GlobalSearchService
         'komunitas' => 'Komunitas',
         'tempat' => 'Tempat',
         'umkm' => 'UMKM',
+        'produk' => 'Produk',
         'pengguna' => 'Pengguna',
     ];
 
@@ -42,13 +44,16 @@ final class GlobalSearchService
 
     private UmkmService $umkm;
 
+    private ProductCatalogService $products;
+
     private int $viewerId = 0;
 
-    public function __construct(?EventService $events = null, ?PlaceService $places = null, ?UmkmService $umkm = null)
+    public function __construct(?EventService $events = null, ?PlaceService $places = null, ?UmkmService $umkm = null, ?ProductCatalogService $products = null)
     {
         $this->events = $events ?? new EventService();
         $this->places = $places ?? new PlaceService();
         $this->umkm = $umkm ?? new UmkmService();
+        $this->products = $products ?? new ProductCatalogService();
     }
 
     public function withViewer(int $viewerId): self
@@ -114,6 +119,7 @@ final class GlobalSearchService
             'komunitas' => $options['communityCategories'] ?? [],
             'tempat' => $options['placeCategories'] ?? [],
             'umkm' => $options['umkmCategories'] ?? [],
+            'produk' => $options['umkmCategories'] ?? [],
             default => [],
         };
         $categorySlugs = array_map(static fn (array $c): string => (string) ($c['slug'] ?? ''), $categoryPool);
@@ -157,8 +163,8 @@ final class GlobalSearchService
         $q = $filters['q'];
         $type = $filters['type'];
 
-        $counts = ['event' => 0, 'komunitas' => 0, 'tempat' => 0, 'umkm' => 0, 'pengguna' => 0];
-        $groups = ['event' => [], 'komunitas' => [], 'tempat' => [], 'umkm' => [], 'pengguna' => []];
+        $counts = ['event' => 0, 'komunitas' => 0, 'tempat' => 0, 'umkm' => 0, 'produk' => 0, 'pengguna' => 0];
+        $groups = ['event' => [], 'komunitas' => [], 'tempat' => [], 'umkm' => [], 'produk' => [], 'pengguna' => []];
 
         if ($q !== '') {
             $loadAll = $type === 'semua';
@@ -179,6 +185,10 @@ final class GlobalSearchService
             $umkm = $this->searchUmkm($q, $filters, $limitFor('umkm'));
             $counts['umkm'] = $umkm['count'];
             $groups['umkm'] = $umkm['items'];
+
+            $products = $this->searchProducts($q, $filters, $limitFor('produk'));
+            $counts['produk'] = $products['count'];
+            $groups['produk'] = $products['items'];
 
             $users = $this->searchUsers($q, $limitFor('pengguna'));
             $counts['pengguna'] = $users['count'];
@@ -209,8 +219,8 @@ final class GlobalSearchService
     {
         $filters = $this->normalize(['q' => $rawQ, 'type' => 'semua']);
         $q = $filters['q'];
-        $counts = ['event' => 0, 'komunitas' => 0, 'tempat' => 0, 'umkm' => 0, 'pengguna' => 0];
-        $groups = ['event' => [], 'komunitas' => [], 'tempat' => [], 'umkm' => [], 'pengguna' => []];
+        $counts = ['event' => 0, 'komunitas' => 0, 'tempat' => 0, 'umkm' => 0, 'produk' => 0, 'pengguna' => 0];
+        $groups = ['event' => [], 'komunitas' => [], 'tempat' => [], 'umkm' => [], 'produk' => [], 'pengguna' => []];
 
         if ($q !== '') {
             $events = $this->searchEvents($q, $filters, 3);
@@ -228,6 +238,10 @@ final class GlobalSearchService
             $umkm = $this->searchUmkm($q, $filters, 3);
             $counts['umkm'] = $umkm['count'];
             $groups['umkm'] = $umkm['items'];
+
+            $products = $this->searchProducts($q, $filters, 3);
+            $counts['produk'] = $products['count'];
+            $groups['produk'] = $products['items'];
 
             $users = $this->searchUsers($q, 3);
             $counts['pengguna'] = $users['count'];
@@ -411,6 +425,33 @@ final class GlobalSearchService
 
             foreach ($rows as $row) {
                 $items[] = $this->umkm->present($row, isset($savedIds[(int) ($row['id'] ?? 0)]));
+            }
+        }
+
+        return ['items' => $items, 'count' => $count];
+    }
+
+    /**
+     * @param array{category: string, district: string} $filters
+     * @return array{items: array<int, array<string, mixed>>, count: int}
+     */
+    private function searchProducts(string $q, array $filters, int $limit): array
+    {
+        $queryFilters = [
+            'q' => $q,
+            'category' => (string) ($filters['category'] ?? ''),
+            'district' => (string) ($filters['district'] ?? ''),
+            'availability' => '',
+        ];
+
+        $count = UmkmProduct::countPublic($queryFilters);
+        $items = [];
+
+        if ($count > 0 && $limit > 0) {
+            $rows = UmkmProduct::publicList($queryFilters, 'newest', max(1, min(50, $limit)), 0);
+
+            foreach ($rows as $row) {
+                $items[] = $this->products->present($row);
             }
         }
 
