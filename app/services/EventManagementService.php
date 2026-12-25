@@ -348,7 +348,7 @@ final class EventManagementService
      * @param array<string, mixed>|null $posterFile
      * @return array{ok: bool, errors: array<string, string>, id: ?int, slug: ?string, status: ?string}
      */
-    public function create(int $userId, array $input, ?array $posterFile, bool $submit): array
+    public function create(int $userId, array $input, ?array $posterFile, bool $submit, ?int $communityId = null): array
     {
         $validated = $this->validate($input, null, $submit);
 
@@ -415,6 +415,11 @@ final class EventManagementService
         }
 
         $data['user_id'] = $userId;
+
+        if ($communityId !== null && $communityId > 0) {
+            $data['community_id'] = $communityId;
+        }
+
         $data['slug'] = $this->uniqueSlug((string) $data['title']);
         $data['poster'] = $posterPath;
         $data['event_status'] = $status;

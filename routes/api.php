@@ -13,6 +13,10 @@ use App\Controllers\AdminDashboardController;
 use App\Controllers\AuthController;
 use App\Controllers\EventController;
 use App\Controllers\HealthController;
+use App\Controllers\NotificationController;
+use App\Controllers\PlaceController;
+use App\Controllers\SearchController;
+use App\Controllers\UmkmController;
 use App\Core\Router;
 use App\Middleware\Authenticate;
 use App\Middleware\EnsureAdmin;
@@ -28,6 +32,19 @@ $router->group(['prefix' => 'api'], function (Router $router): void {
 
     // Data event untuk peta dan pencarian (hanya event approved mendatang).
     $router->get('/events', [EventController::class, 'discover'], [Authenticate::class]);
+
+    // Data tempat Cilegon Places untuk peta dan filter kategori/kecamatan.
+    $router->get('/places', [PlaceController::class, 'discover'], [Authenticate::class]);
+
+    // Data UMKM berlokasi untuk peta dan direktori.
+    $router->get('/umkm', [UmkmController::class, 'discover'], [Authenticate::class]);
+
+    // Jumlah notifikasi belum dibaca untuk badge navigasi.
+    $router->get('/notifications/unread', [NotificationController::class, 'unreadCount'], [Authenticate::class]);
+
+    // Global Search: autocomplete dan riwayat pencarian pengguna.
+    $router->get('/search/suggest', [SearchController::class, 'suggest'], [Authenticate::class]);
+    $router->get('/search/history', [SearchController::class, 'history'], [Authenticate::class]);
 
     // Validasi lokasi event terhadap GeoJSON Kota Cilegon.
     $router->post('/event/validasi-lokasi', [EventController::class, 'validateLocation'], [

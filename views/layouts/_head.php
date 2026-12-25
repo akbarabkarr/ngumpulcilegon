@@ -62,6 +62,9 @@ $metaDescription = $metaDescription ?? 'NGUMPULCILEGON — pusat informasi dan p
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <?php endif; ?>
 <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/places.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/search.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/umkm.css')) ?>">
 <?php if (!empty($useAdminCss)): ?>
 <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">
 <?php endif; ?>
@@ -73,8 +76,23 @@ $metaDescription = $metaDescription ?? 'NGUMPULCILEGON — pusat informasi dan p
 <script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <?php endif; ?>
 <script defer src="<?= e(asset('js/app.js')) ?>"></script>
+<?php if (!empty($includeCilegonLiveScript)): ?>
+<script defer src="<?= e(asset('js/cilegon-live.js')) ?>"></script>
+<?php endif; ?>
 <?php if (!empty($includeMapScript)): ?>
 <script defer src="<?= e(asset('js/map.js')) ?>"></script>
+<?php endif; ?>
+<?php if (!empty($includeSearchScript)): ?>
+<script defer src="<?= e(asset('js/search.js')) ?>"></script>
+<?php endif; ?>
+<?php if (!empty($includeUmkmScript)): ?>
+<script defer src="<?= e(asset('js/umkm.js')) ?>"></script>
+<?php endif; ?>
+<?php if (!empty($includeUmkmMapScript)): ?>
+<script defer src="<?= e(asset('js/umkm-map.js')) ?>"></script>
+<?php endif; ?>
+<?php if (!empty($includePlacesScript)): ?>
+<script defer src="<?= e(asset('js/places-map.js')) ?>"></script>
 <?php endif; ?>
 <?php if (!empty($includeEventFormScript)): ?>
 <script defer src="<?= e(asset('js/event-form.js')) ?>"></script>

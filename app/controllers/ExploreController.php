@@ -23,6 +23,7 @@ final class ExploreController extends UserController
 
         $service = new EventService();
         $user = Auth::user();
+        $userId = $user !== null ? (int) $user['id'] : null;
 
         $explore = $service->explore([
             'q' => $request->query('q', ''),
@@ -31,11 +32,16 @@ final class ExploreController extends UserController
             'village' => $request->query('village', ''),
             'sort' => $request->query('sort', 'soonest'),
             'page' => $request->query('page', '1'),
-        ], 12, $user !== null ? (int) $user['id'] : null);
+        ], 12, $userId);
+
+        $highlights = $service->highlights($userId);
 
         return $this->page('user.jelajahi', 'jelajahi', [
-            'title' => 'Jelajahi Event — ' . config('app.name'),
+            'title' => 'CILEGON LIVE — Jelajahi Event — ' . config('app.name'),
+            'metaDescription' => 'CILEGON LIVE — Temukan kegiatan, acara, dan aktivitas menarik di sekitar Kota Cilegon hari ini.',
             'explore' => $explore,
+            'highlights' => $highlights,
+            'includeCilegonLiveScript' => true,
         ]);
     }
 }

@@ -32,6 +32,25 @@ final class NotificationController extends UserController
         ]);
     }
 
+    /**
+     * GET /api/notifications/unread — jumlah notifikasi belum dibaca (JSON).
+     */
+    public function unreadCount(Request $request): Response
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return Response::json(['unread' => 0], 401)->withHeader('Cache-Control', 'no-store');
+        }
+
+        $unread = Notification::unreadCountForUser((int) $user['id']);
+
+        return Response::json([
+            'unread' => $unread,
+            'label' => $unread > 99 ? '99+' : (string) $unread,
+        ])->withHeader('Cache-Control', 'no-store');
+    }
+
     public function markAllRead(Request $request): Response
     {
         $user = Auth::user();

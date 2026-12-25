@@ -32,14 +32,31 @@ final class MapController extends UserController
         ], $options);
 
         $geo = new CilegonGeoService();
+        $placeOptions = (new \App\Services\PlaceService())->options();
+        $umkmOptions = (new \App\Services\UmkmService())->options();
+        $rawMode = (string) $request->query('mode', '');
+        $mode = in_array($rawMode, ['tempat', 'umkm'], true) ? $rawMode : 'event';
 
         $mapConfig = [
             'eventsUrl' => url('/api/events'),
+            'placesUrl' => url('/api/places'),
+            'umkmUrl' => url('/api/umkm'),
             'geojsonUrl' => url('geojson/cilegon-kecamatan.geojson'),
             'villageGeojsonUrl' => url('geojson/cilegon-kelurahan.geojson'),
             'bounds' => $geo->leafletBounds(),
             'filters' => $filters,
             'homeUrl' => url('/'),
+            'initialMode' => $mode,
+            'placeCategories' => array_map(static fn (array $c): array => [
+                'slug' => (string) ($c['slug'] ?? ''),
+                'name' => (string) ($c['name'] ?? ''),
+                'icon' => (string) ($c['icon'] ?? 'map-pin'),
+            ], $placeOptions['categories']),
+            'umkmCategories' => array_map(static fn (array $c): array => [
+                'slug' => (string) ($c['slug'] ?? ''),
+                'name' => (string) ($c['name'] ?? ''),
+                'icon' => (string) ($c['icon'] ?? 'store'),
+            ], $umkmOptions['categories']),
         ];
 
         return $this->page('user.peta', 'peta', [
@@ -48,9 +65,12 @@ final class MapController extends UserController
             'useLeaflet' => true,
             'includeMapScript' => true,
             'categories' => $options['categories'],
+            'placeCategories' => $placeOptions['categories'],
+            'umkmCategories' => $umkmOptions['categories'],
             'districts' => $options['districts'],
             'villages' => $options['villages'],
             'filters' => $filters,
+            'mapMode' => $mode,
             'mapConfig' => $mapConfig,
         ]);
     }

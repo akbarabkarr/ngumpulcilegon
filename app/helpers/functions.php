@@ -64,7 +64,7 @@ if (!function_exists('evidence_url')) {
     {
         $path = trim((string) $path);
 
-        if (preg_match('#^/?(?:uploads/)?(verification|reports)/([A-Za-z0-9._-]+)$#', $path, $matches) !== 1) {
+        if (preg_match('#^/?(?:uploads/)?(verification|reports|community_verification)/([A-Za-z0-9._-]+)$#', $path, $matches) !== 1) {
             return '';
         }
 

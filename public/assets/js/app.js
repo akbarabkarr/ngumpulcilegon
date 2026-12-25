@@ -1490,6 +1490,88 @@
     }
 
     /* ---------------------------------------------------------------------
+     * Badge navigasi (notifikasi & modul lain dengan data backend)
+     * ------------------------------------------------------------------- */
+
+    function initNavigationBadges()
+    {
+        var badges = document.querySelectorAll('[data-notification-badge]');
+
+        if (!badges.length) {
+            return;
+        }
+
+        var endpoint = badges[0].getAttribute('data-unread-url') || '/api/notifications/unread';
+        var lastCount = -1;
+
+        function applyCount(rawCount)
+        {
+            var count = Math.max(0, parseInt(String(rawCount), 10) || 0);
+            var label = count > 99 ? '99+' : String(count);
+
+            lastCount = count;
+
+            badges.forEach(function (badge) {
+                var countEl = badge.querySelector('[data-notification-count]');
+
+                if (countEl) {
+                    countEl.textContent = label;
+                    countEl.hidden = count === 0;
+                }
+
+                badge.classList.toggle('has-unread', count > 0);
+
+                var baseLabel = badge.getAttribute('data-label') || 'Notifikasi';
+                badge.setAttribute('aria-label', count > 0
+                    ? baseLabel + ', ' + count + ' belum dibaca'
+                    : baseLabel);
+            });
+        }
+
+        function refresh()
+        {
+            if (document.hidden) {
+                return;
+            }
+
+            fetch(endpoint, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (data && typeof data.unread !== 'undefined') {
+                        applyCount(data.unread);
+                    }
+                })
+                .catch(function () {
+                    // Badge tetap memakai angka terakhir dari server.
+                });
+        }
+
+        refresh();
+        window.setInterval(refresh, 60000);
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                refresh();
+            }
+        });
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                refresh();
+            }
+        });
+    }
+
+    /* ---------------------------------------------------------------------
      * Inisialisasi
      * ------------------------------------------------------------------- */
 
@@ -1511,6 +1593,7 @@
         initAdminActionMenus();
         initAdminSidebar();
         initAvatarUpload();
+        initNavigationBadges();
     }
 
     window.Ngumpul = {

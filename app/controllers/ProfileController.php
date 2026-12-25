@@ -9,6 +9,7 @@ use App\Core\Logger;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
+use App\Models\CommunityMember;
 use App\Models\User;
 use App\Services\AvatarService;
 use App\Services\AvatarUploadService;
@@ -38,6 +39,8 @@ final class ProfileController extends UserController
         return $this->page('user.profil', 'profil', [
             'title' => 'Profil Saya — ' . config('app.name'),
             'summary' => $service->summary($userId),
+            'joinedCommunities' => CommunityMember::approvedForUser($userId, 50),
+            'pendingCommunities' => CommunityMember::pendingForUser($userId, 20),
             'errors' => is_array($errors) ? $errors : [],
         ]);
     }

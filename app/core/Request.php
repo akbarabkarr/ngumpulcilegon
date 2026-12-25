@@ -45,11 +45,17 @@ final class Request
 
         $path = preg_replace('#/+#', '/', $path) ?: '/';
 
-        // Dukung instalasi pada subdirektori.
-        $scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php')));
+        // Dukung instalasi pada subdirektori. Pada PHP built-in server tanpa router,
+        // SCRIPT_NAME dapat berisi URI yang diminta (termasuk ekstensi berkas),
+        // sehingga hanya nama skrip .php yang boleh dianggap sebagai direktori dasar.
+        $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
 
-        if ($scriptDir !== '/' && $scriptDir !== '.' && str_starts_with($path, $scriptDir)) {
-            $path = substr($path, strlen($scriptDir)) ?: '/';
+        if (str_ends_with(strtolower($scriptName), '.php')) {
+            $scriptDir = dirname($scriptName);
+
+            if ($scriptDir !== '/' && $scriptDir !== '.' && str_starts_with($path, $scriptDir)) {
+                $path = substr($path, strlen($scriptDir)) ?: '/';
+            }
         }
 
         if ($path !== '/') {

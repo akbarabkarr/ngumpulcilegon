@@ -28,6 +28,9 @@ final class EventService
 
     private const MAP_LIMIT = 500;
 
+    /** Batas waktu event dianggap "Segera Dimulai" (24 jam). */
+    public const STARTING_SOON_WINDOW = 86400;
+
     /**
      * @return array{
      *     categories: array<int, array<string, mixed>>,
@@ -175,6 +178,115 @@ final class EventService
     }
 
     /**
+     * Data bagian CILEGON LIVE: Live Now, Hari Ini, Segera Dimulai, Mendatang, dan Populer.
+     *
+     * Semua bagian memakai data event yang sama dengan halaman Jelajahi. Tidak ada
+     * angka popularitas buatan: Event Populer diurutkan dari jumlah peserta terdaftar.
+     *
+     * @return array{
+     *     now_ms: int,
+     *     today_label: string,
+     *     today_iso: string,
+     *     live_now: array<int, array<string, mixed>>,
+     *     today: array<int, array<string, mixed>>,
+     *     starting_soon: array<int, array<string, mixed>>,
+     *     upcoming: array<int, array<string, mixed>>,
+     *     popular: array<int, array<string, mixed>>,
+     *     counts: array{live: int, today: int, soon: int, upcoming: int, total: int}
+     * }
+     */
+    public function highlights(?int $userId = null): array
+    {
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $nowTs = $now->getTimestamp();
+        $timezone = new DateTimeZone((string) config('app.display_timezone', 'Asia/Jakarta'));
+        $localNow = $now->setTimezone($timezone);
+        $todayStart = $localNow->setTime(0, 0, 0);
+        $todayEnd = $todayStart->modify('+1 day');
+        $todayStartTs = $todayStart->getTimestamp();
+        $todayEndTs = $todayEnd->getTimestamp();
+
+        $rows = Event::searchApproved([], 'soonest', self::MAP_LIMIT, 0);
+        $popularRows = Event::searchApproved([], 'popular', 24, 0);
+
+        $eventIds = array_values(array_unique(array_map(
+            'intval',
+            array_merge(array_column($rows, 'id'), array_column($popularRows, 'id')),
+        )));
+        $savedIds = $userId !== null && $eventIds !== []
+            ? SavedEvent::savedEventIds($userId, $eventIds)
+            : [];
+        $present = fn (array $row): array => $this->present(
+            $row,
+            isset($savedIds[(int) ($row['id'] ?? 0)]),
+        );
+
+        $items = array_map($present, $rows);
+        $liveNow = [];
+        $today = [];
+        $startingSoon = [];
+        $upcoming = [];
+
+        foreach ($items as $item) {
+            $startTs = intdiv((int) $item['start_ts'], 1000);
+            $endTs = intdiv((int) $item['end_ts'], 1000);
+
+            if ($startTs > 0 && $endTs > 0 && $startTs <= $nowTs && $endTs >= $nowTs) {
+                $liveNow[] = $item;
+            }
+
+            if ($startTs > 0 && $endTs > 0 && $startTs < $todayEndTs && $endTs >= $todayStartTs) {
+                $today[] = $item;
+            }
+
+            if ($startTs > $nowTs && ($startTs - $nowTs) <= self::STARTING_SOON_WINDOW) {
+                $startingSoon[] = $item;
+            }
+
+            if ($startTs >= $todayEndTs) {
+                $upcoming[] = $item;
+            }
+        }
+
+        $popular = array_values(array_filter(
+            array_map($present, $popularRows),
+            static fn (array $item): bool => (int) ($item['participants_count'] ?? 0) > 0,
+        ));
+
+        $dayNames = [
+            'Sunday' => 'Minggu',
+            'Monday' => 'Senin',
+            'Tuesday' => 'Selasa',
+            'Wednesday' => 'Rabu',
+            'Thursday' => 'Kamis',
+            'Friday' => 'Jumat',
+            'Saturday' => 'Sabtu',
+        ];
+        $todayLabel = ($dayNames[$localNow->format('l')] ?? $localNow->format('l'))
+            . ', ' . $localNow->format('j')
+            . ' ' . bulan_indonesia((int) $localNow->format('n'))
+            . ' ' . $localNow->format('Y');
+
+        return [
+            'now_ms' => $nowTs * 1000,
+            'today_label' => $todayLabel,
+            'today_iso' => $localNow->format('Y-m-d'),
+            'live_now' => array_slice($liveNow, 0, 4),
+            'today' => array_slice($today, 0, 6),
+            'starting_soon' => array_slice($startingSoon, 0, 6),
+            'upcoming' => array_slice($upcoming, 0, 6),
+            'popular' => array_slice($popular, 0, 4),
+            'counts' => [
+                'live' => count($liveNow),
+                'today' => count($today),
+                'soon' => count($startingSoon),
+                'upcoming' => count($upcoming),
+                'total' => Event::countApproved([]),
+            ],
+        ];
+    }
+
+    /**
      * Data marker peta untuk endpoint /api/events.
      *
      * @param array<string, mixed> $raw
@@ -218,9 +330,14 @@ final class EventService
         $latitude = (float) ($row['latitude'] ?? 0.0);
         $longitude = (float) ($row['longitude'] ?? 0.0);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $nowTs = $now->getTimestamp();
         $start = $this->parseUtc($startAt);
         $end = $this->parseUtc($endAt);
-        $isOngoing = $start !== null && $end !== null && $start <= $now && $end >= $now;
+        $startTs = $start?->getTimestamp();
+        $endTs = $end?->getTimestamp();
+        $isOngoing = $startTs !== null && $endTs !== null && $startTs <= $nowTs && $endTs >= $nowTs;
+        $eventStatus = (string) ($row['event_status'] ?? 'approved');
+        $lifecycle = $this->lifecycleMeta($eventStatus, $nowTs, $startTs, $endTs);
 
         $registrationStatus = (string) ($row['registration_status'] ?? 'closed');
         $registrationBadge = match ($registrationStatus) {
@@ -297,6 +414,18 @@ final class EventService
             'registration_badge' => $registrationBadge,
             'is_ongoing' => $isOngoing,
             'status_badge' => $statusBadge,
+            'event_status' => $eventStatus,
+            'lifecycle_status' => $lifecycle['status'],
+            'lifecycle_badge' => [
+                'label' => $lifecycle['label'],
+                'variant' => $lifecycle['variant'],
+                'icon' => $lifecycle['icon'],
+                'class' => $lifecycle['class'],
+            ],
+            'start_ts' => $startTs !== null ? $startTs * 1000 : 0,
+            'end_ts' => $endTs !== null ? $endTs * 1000 : 0,
+            'start_iso' => $start?->format('Y-m-d\TH:i:s\Z'),
+            'end_iso' => $end?->format('Y-m-d\TH:i:s\Z'),
             'organizer_name' => (string) ($row['organizer_name'] ?? 'Penyelenggara'),
             'organizer_verified' => (string) ($row['organizer_verification_status'] ?? '') === 'approved',
             'organizer_profile_id' => isset($row['organizer_profile_id']) ? (int) $row['organizer_profile_id'] : 0,
@@ -305,6 +434,46 @@ final class EventService
             'save_url' => url('/event/' . rawurlencode((string) ($row['slug'] ?? '')) . '/simpan'),
             'is_saved' => $isSaved,
         ];
+    }
+
+    /**
+     * Badge status siklus event yang mengikuti data backend.
+     *
+     * @return array{status: string, label: string, variant: string, icon: string, class: string}
+     */
+    private function lifecycleMeta(string $eventStatus, int $nowTs, ?int $startTs, ?int $endTs): array
+    {
+        $nonPublic = EventManagementService::eventStatusMeta();
+
+        if (in_array($eventStatus, ['draft', 'pending', 'rejected'], true)) {
+            $meta = $nonPublic[$eventStatus] ?? ['label' => 'Event', 'variant' => 'neutral', 'icon' => 'calendar'];
+
+            return [
+                'status' => $eventStatus,
+                'label' => (string) $meta['label'],
+                'variant' => (string) $meta['variant'],
+                'icon' => (string) $meta['icon'],
+                'class' => '',
+            ];
+        }
+
+        if ($eventStatus === 'cancelled') {
+            return ['status' => 'cancelled', 'label' => 'Dibatalkan', 'variant' => 'danger', 'icon' => 'ban', 'class' => ''];
+        }
+
+        if ($eventStatus === 'completed' || ($endTs !== null && $endTs < $nowTs)) {
+            return ['status' => 'ended', 'label' => 'Selesai', 'variant' => 'neutral', 'icon' => 'flag', 'class' => ''];
+        }
+
+        if ($startTs !== null && $endTs !== null && $startTs <= $nowTs && $endTs >= $nowTs) {
+            return ['status' => 'live', 'label' => 'Sedang Berlangsung', 'variant' => 'primary', 'icon' => 'radio', 'class' => 'badge-live'];
+        }
+
+        if ($startTs !== null && $startTs > $nowTs && ($startTs - $nowTs) <= self::STARTING_SOON_WINDOW) {
+            return ['status' => 'soon', 'label' => 'Segera Dimulai', 'variant' => 'warning', 'icon' => 'timer', 'class' => ''];
+        }
+
+        return ['status' => 'upcoming', 'label' => 'Akan Datang', 'variant' => 'info', 'icon' => 'calendar-clock', 'class' => ''];
     }
 
     /**

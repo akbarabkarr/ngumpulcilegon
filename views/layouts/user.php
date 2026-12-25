@@ -21,21 +21,15 @@ $unreadCount = isset($user['id']) ? Notification::unreadCountForUser((int) $user
 $unreadLabel = $unreadCount > 99 ? '99+' : (string) $unreadCount;
 $isAdmin = Auth::isAdmin();
 
-$desktopNav = [
-    ['key' => 'peta', 'label' => 'Peta', 'href' => '/peta', 'icon' => 'map'],
-    ['key' => 'jelajahi', 'label' => 'Jelajahi', 'href' => '/jelajahi', 'icon' => 'compass'],
-    ['key' => 'buat', 'label' => 'Buat Event', 'href' => '/event/buat', 'icon' => 'circle-plus'],
-];
-
-$bottomNav = [
-    ['key' => 'peta', 'label' => 'Beranda', 'href' => '/peta', 'icon' => 'map', 'center' => false],
-    ['key' => 'jelajahi', 'label' => 'Jelajahi', 'href' => '/jelajahi', 'icon' => 'compass', 'center' => false],
-    ['key' => 'buat', 'label' => 'Buat Event', 'href' => '/event/buat', 'icon' => 'plus', 'center' => true],
-    ['key' => 'aktivitas', 'label' => 'Aktivitas', 'href' => '/aktivitas', 'icon' => 'activity', 'center' => false],
-    ['key' => 'profil', 'label' => 'Profil', 'href' => '/profil', 'icon' => 'user-round', 'center' => false],
-];
+$navConfig = config('navigation', []);
+$desktopNav = is_array($navConfig['desktop'] ?? null) ? $navConfig['desktop'] : [];
+$bottomNav = is_array($navConfig['mobile'] ?? null) ? $navConfig['mobile'] : [];
+$quickAction = is_array($navConfig['quick_action'] ?? null) ? $navConfig['quick_action'] : null;
+$notificationUnreadUrl = url('/api/notifications/unread');
 
 $accountActive = in_array($activeNav, ['profil', 'aktivitas', 'saya', 'tersimpan', 'laporan'], true);
+
+$includeSearchScript = true;
 
 require __DIR__ . '/_head.php';
 ?>
@@ -68,14 +62,30 @@ require __DIR__ . '/_head.php';
                 </nav>
 
                 <div class="nav-actions">
+                    <button type="button" class="nav-search-btn" data-global-search-open aria-label="Buka pencarian" title="Cari (tekan /)">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <span class="nav-search-label">Cari...</span>
+                    </button>
+
+                    <?php if ($quickAction !== null): ?>
+                        <a href="<?= e(url((string) ($quickAction['href'] ?? '/event/buat'))) ?>"
+                           class="nav-cta<?= $activeNav === (string) ($quickAction['key'] ?? '') ? ' is-active' : '' ?>"
+                           aria-label="<?= e((string) ($quickAction['label'] ?? 'Buat Event')) ?>"
+                           <?= $activeNav === (string) ($quickAction['key'] ?? '') ? 'aria-current="page"' : '' ?>>
+                            <i data-lucide="<?= e((string) ($quickAction['icon'] ?? 'circle-plus')) ?>" aria-hidden="true"></i>
+                            <span><?= e((string) ($quickAction['short_label'] ?? 'Buat')) ?></span>
+                        </a>
+                    <?php endif; ?>
+
                     <a href="<?= e(url('/notifikasi')) ?>"
                        class="nav-icon-btn<?= $activeNav === 'notifikasi' ? ' is-active' : '' ?>"
+                       data-notification-badge
+                       data-unread-url="<?= e($notificationUnreadUrl) ?>"
+                       data-label="Notifikasi"
                        aria-label="Notifikasi<?= $unreadCount > 0 ? ', ' . $unreadCount . ' belum dibaca' : '' ?>"
                        <?= $activeNav === 'notifikasi' ? 'aria-current="page"' : '' ?>>
                         <i data-lucide="bell" aria-hidden="true"></i>
-                        <?php if ($unreadCount > 0): ?>
-                            <span class="nav-count" aria-hidden="true"><?= e($unreadLabel) ?></span>
-                        <?php endif; ?>
+                        <span class="nav-count" data-notification-count aria-hidden="true"<?= $unreadCount > 0 ? '' : ' hidden' ?>><?= e($unreadLabel) ?></span>
                     </a>
 
                     <div class="dropdown" data-dropdown>
@@ -105,6 +115,9 @@ require __DIR__ . '/_head.php';
                             <?php
                             $profileMenu = [
                                 ['key' => 'profil', 'label' => 'Profil Saya', 'href' => '/profil', 'icon' => 'user-round'],
+                                ['key' => 'tempat', 'label' => 'Cilegon Places', 'href' => '/tempat', 'icon' => 'map-pin'],
+                                ['key' => 'umkm', 'label' => 'UMKM Cilegon', 'href' => '/umkm', 'icon' => 'store'],
+                                ['key' => 'komunitas', 'label' => 'Komunitas', 'href' => '/komunitas', 'icon' => 'users-round'],
                                 ['key' => 'aktivitas', 'label' => 'Aktivitas', 'href' => '/aktivitas', 'icon' => 'activity'],
                                 ['key' => 'saya', 'label' => 'Event Saya', 'href' => '/event/saya', 'icon' => 'calendar-plus'],
                                 ['key' => 'tersimpan', 'label' => 'Event Tersimpan', 'href' => '/event/tersimpan', 'icon' => 'bookmark'],
@@ -146,14 +159,17 @@ require __DIR__ . '/_head.php';
 
         <nav class="bottom-nav" aria-label="Navigasi bawah">
             <?php foreach ($bottomNav as $item): ?>
-                <?php $isActive = $activeNav === $item['key']; ?>
-                <a href="<?= e(url($item['href'])) ?>"
-                   class="bottom-nav-item<?= $item['center'] ? ' is-center' : '' ?><?= $isActive ? ' is-active' : '' ?>"
+                <?php
+                $isActive = $activeNav === $item['key'];
+                $itemCenter = !empty($item['center']);
+                ?>
+                <a href="<?= e(url((string) $item['href'])) ?>"
+                   class="bottom-nav-item<?= $itemCenter ? ' is-center' : '' ?><?= $isActive ? ' is-active' : '' ?>"
                    <?= $isActive ? 'aria-current="page"' : '' ?>>
                     <span class="bottom-nav-icon" aria-hidden="true">
-                        <i data-lucide="<?= e($item['icon']) ?>"></i>
+                        <i data-lucide="<?= e((string) $item['icon']) ?>"></i>
                     </span>
-                    <span><?= e($item['label']) ?></span>
+                    <span><?= e((string) $item['label']) ?></span>
                 </a>
             <?php endforeach; ?>
         </nav>
@@ -206,6 +222,8 @@ require __DIR__ . '/_head.php';
     <?php if (flash('welcome_modal')): ?>
         <?= render_component('welcome-modal', ['name' => (string) ($user['name'] ?? '')]) ?>
     <?php endif; ?>
+
+    <?= render_component('global-search') ?>
 
     <?= render_component('confirm-modal') ?>
 

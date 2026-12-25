@@ -11,26 +11,35 @@ declare(strict_types=1);
 use App\Controllers\ActivityController;
 use App\Controllers\AdminActivityLogController;
 use App\Controllers\AdminCategoryController;
+use App\Controllers\AdminCommunityController;
 use App\Controllers\AdminDashboardController;
 use App\Controllers\AdminEventController;
 use App\Controllers\AdminEvidenceController;
 use App\Controllers\AdminModerationController;
+use App\Controllers\AdminPlaceCategoryController;
+use App\Controllers\AdminUmkmCategoryController;
+use App\Controllers\AdminUmkmController;
 use App\Controllers\AdminPlaceController;
 use App\Controllers\AdminReportController;
 use App\Controllers\AdminUserController;
 use App\Controllers\AdminVerificationController;
 use App\Controllers\AuthController;
 use App\Controllers\CheckinController;
+use App\Controllers\CommunityController;
 use App\Controllers\EventController;
 use App\Controllers\ExploreController;
 use App\Controllers\HomeController;
 use App\Controllers\MapController;
 use App\Controllers\NotificationController;
 use App\Controllers\OrganizerController;
+use App\Controllers\PlaceController;
 use App\Controllers\ProfileController;
+use App\Controllers\PublicProfileController;
 use App\Controllers\RegistrationController;
 use App\Controllers\ReportController;
 use App\Controllers\SavedEventController;
+use App\Controllers\SearchController;
+use App\Controllers\UmkmController;
 use App\Middleware\Authenticate;
 use App\Middleware\EnsureAdmin;
 use App\Middleware\EnsureGuest;
@@ -166,6 +175,86 @@ $router->post('/penyelenggara/verifikasi', [OrganizerController::class, 'submitV
 ]);
 $router->get('/penyelenggara/{id}', [OrganizerController::class, 'show'], [Authenticate::class]);
 
+// Global Search: halaman hasil, profil publik pengguna, dan riwayat pencarian.
+$router->get('/cari', [SearchController::class, 'index'], [Authenticate::class]);
+$router->post('/cari/riwayat/hapus', [SearchController::class, 'destroyHistory'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+]);
+$router->post('/cari/riwayat/hapus-semua', [SearchController::class, 'clearHistory'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+]);
+$router->get('/pengguna/{id}', [PublicProfileController::class, 'show'], [Authenticate::class]);
+
+// UMKM Discovery: direktori usaha lokal Kota Cilegon.
+$router->get('/umkm', [UmkmController::class, 'index'], [Authenticate::class]);
+$router->post('/umkm/{slug}/simpan', [UmkmController::class, 'toggleSave'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 60, 'window' => 60]],
+]);
+$router->get('/umkm/{slug}', [UmkmController::class, 'show'], [Authenticate::class]);
+
+// Cilegon Places: direktori tempat dan aktivitas di Kota Cilegon.
+$router->get('/tempat', [PlaceController::class, 'index'], [Authenticate::class]);
+$router->get('/tempat/{slug}', [PlaceController::class, 'show'], [Authenticate::class]);
+
+// Direktori komunitas Kota Cilegon.
+$router->get('/komunitas', [CommunityController::class, 'index'], [Authenticate::class]);
+$router->get('/komunitas/buat', [CommunityController::class, 'createForm'], [Authenticate::class]);
+$router->post('/komunitas', [CommunityController::class, 'store'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 5, 'window' => 60]],
+]);
+$router->get('/komunitas/{slug}/kelola', [CommunityController::class, 'manage'], [Authenticate::class]);
+$router->post('/komunitas/{slug}', [CommunityController::class, 'update'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 30, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/gabung', [CommunityController::class, 'join'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/batal', [CommunityController::class, 'cancelRequest'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/keluar', [CommunityController::class, 'leave'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/anggota/{id}/setujui', [CommunityController::class, 'approveMember'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 60, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/anggota/{id}/tolak', [CommunityController::class, 'rejectMember'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 60, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/pengumuman', [CommunityController::class, 'storeAnnouncement'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->post('/komunitas/{slug}/pengumuman/{id}/hapus', [CommunityController::class, 'deleteAnnouncement'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+]);
+$router->post('/komunitas/{slug}/verifikasi', [CommunityController::class, 'submitVerification'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 5, 'window' => 60]],
+]);
+$router->get('/komunitas/{slug}', [CommunityController::class, 'show'], [Authenticate::class]);
+
 // Sistem pelaporan event dan penyelenggara.
 $router->get('/laporan', [ReportController::class, 'index'], [Authenticate::class]);
 $router->get('/laporan/{id}', [ReportController::class, 'show'], [Authenticate::class]);
@@ -218,17 +307,50 @@ $router->post('/admin/laporan/{id}/selesaikan', [AdminReportController::class, '
 $router->post('/admin/laporan/{id}/abaikan', [AdminReportController::class, 'dismiss'], $adminPostMiddleware);
 $router->get('/admin/laporan/{id}', [AdminReportController::class, 'show'], $adminMiddleware);
 
+// Manajemen komunitas dan verifikasi komunitas.
+$router->get('/admin/komunitas', [AdminCommunityController::class, 'index'], $adminMiddleware);
+$router->post('/admin/komunitas/{id}/unggulan', [AdminCommunityController::class, 'toggleFeatured'], $adminPostMiddleware);
+$router->post('/admin/komunitas/{id}/status', [AdminCommunityController::class, 'toggleStatus'], $adminPostMiddleware);
+$router->get('/admin/komunitas/verifikasi', [AdminCommunityController::class, 'verifications'], $adminMiddleware);
+$router->get('/admin/komunitas/verifikasi/{id}', [AdminCommunityController::class, 'showVerification'], $adminMiddleware);
+$router->post('/admin/komunitas/verifikasi/{id}/setujui', [AdminCommunityController::class, 'approveVerification'], $adminPostMiddleware);
+$router->post('/admin/komunitas/verifikasi/{id}/tolak', [AdminCommunityController::class, 'rejectVerification'], $adminPostMiddleware);
+
 // Manajemen kategori.
 $router->get('/admin/kategori', [AdminCategoryController::class, 'index'], $adminMiddleware);
 $router->post('/admin/kategori', [AdminCategoryController::class, 'store'], $adminPostMiddleware);
 $router->post('/admin/kategori/{id}/hapus', [AdminCategoryController::class, 'destroy'], $adminPostMiddleware);
 $router->post('/admin/kategori/{id}', [AdminCategoryController::class, 'update'], $adminPostMiddleware);
 
-// Manajemen tempat.
+// Manajemen UMKM (UMKM Discovery).
+$router->get('/admin/umkm', [AdminUmkmController::class, 'index'], $adminMiddleware);
+$router->get('/admin/umkm/buat', [AdminUmkmController::class, 'create'], $adminMiddleware);
+$router->post('/admin/umkm', [AdminUmkmController::class, 'store'], $adminPostMiddleware);
+
+// Kategori UMKM (rute statis sebelum /admin/umkm/{id}).
+$router->get('/admin/umkm/kategori', [AdminUmkmCategoryController::class, 'index'], $adminMiddleware);
+$router->post('/admin/umkm/kategori', [AdminUmkmCategoryController::class, 'store'], $adminPostMiddleware);
+$router->post('/admin/umkm/kategori/{id}', [AdminUmkmCategoryController::class, 'update'], $adminPostMiddleware);
+$router->post('/admin/umkm/kategori/{id}/hapus', [AdminUmkmCategoryController::class, 'destroy'], $adminPostMiddleware);
+
+$router->get('/admin/umkm/{id}/edit', [AdminUmkmController::class, 'edit'], $adminMiddleware);
+$router->post('/admin/umkm/{id}/verifikasi', [AdminUmkmController::class, 'verify'], $adminPostMiddleware);
+$router->post('/admin/umkm/{id}/hapus', [AdminUmkmController::class, 'destroy'], $adminPostMiddleware);
+$router->post('/admin/umkm/{id}', [AdminUmkmController::class, 'update'], $adminPostMiddleware);
+
+// Manajemen tempat (Cilegon Places).
 $router->get('/admin/tempat', [AdminPlaceController::class, 'index'], $adminMiddleware);
 $router->get('/admin/tempat/buat', [AdminPlaceController::class, 'create'], $adminMiddleware);
 $router->post('/admin/tempat', [AdminPlaceController::class, 'store'], $adminPostMiddleware);
+
+// Kategori tempat (rute statis sebelum /admin/tempat/{id}).
+$router->get('/admin/tempat/kategori', [AdminPlaceCategoryController::class, 'index'], $adminMiddleware);
+$router->post('/admin/tempat/kategori', [AdminPlaceCategoryController::class, 'store'], $adminPostMiddleware);
+$router->post('/admin/tempat/kategori/{id}', [AdminPlaceCategoryController::class, 'update'], $adminPostMiddleware);
+$router->post('/admin/tempat/kategori/{id}/hapus', [AdminPlaceCategoryController::class, 'destroy'], $adminPostMiddleware);
+
 $router->get('/admin/tempat/{id}/edit', [AdminPlaceController::class, 'edit'], $adminMiddleware);
+$router->post('/admin/tempat/{id}/verifikasi', [AdminPlaceController::class, 'verify'], $adminPostMiddleware);
 $router->post('/admin/tempat/{id}/hapus', [AdminPlaceController::class, 'destroy'], $adminPostMiddleware);
 $router->post('/admin/tempat/{id}', [AdminPlaceController::class, 'update'], $adminPostMiddleware);
 

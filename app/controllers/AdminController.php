@@ -38,6 +38,7 @@ abstract class AdminController extends Controller
             'adminPendingCount' => (int) ($counts['pending'] ?? 0),
             'adminRejectedCount' => (int) ($counts['rejected'] ?? 0),
             'adminVerificationPendingCount' => (int) (\App\Models\OrganizerVerification::statusCounts()['pending'] ?? 0),
+            'adminCommunityVerificationPendingCount' => (int) (\App\Models\CommunityVerification::statusCounts()['pending'] ?? 0),
             'adminOpenReportCount' => \App\Models\EventReport::openCount(),
             'siteSettings' => PlatformSetting::values(),
         ], $data, ['title' => $pageTitle]), 'layouts/admin', $status);

@@ -29,6 +29,7 @@
         var categorySelect = root.querySelector('[data-map-category]');
         var districtSelect = root.querySelector('[data-map-district]');
         var villageSelect = root.querySelector('[data-map-village]');
+        var villageField = root.querySelector('.map-village-field');
         var countEl = root.querySelector('[data-map-count]');
         var resetBtn = root.querySelector('[data-map-reset]');
         var zoomInBtn = root.querySelector('[data-map-zoom-in]');
@@ -63,6 +64,23 @@
         var villageGeojsonUrl = config.villageGeojsonUrl || '/geojson/cilegon-kelurahan.geojson';
         var homeUrl = config.homeUrl || '/';
         var createEventUrl = config.createEventUrl || '/event/buat';
+        var placesUrl = config.placesUrl || '/api/places';
+        var umkmUrl = config.umkmUrl || '/api/umkm';
+        var placeCategoryOptions = Array.isArray(config.placeCategories)
+            ? config.placeCategories.map(function (item) {
+                return { value: String(item.slug || ''), label: String(item.name || '') };
+            })
+            : [];
+        var umkmCategoryOptions = Array.isArray(config.umkmCategories)
+            ? config.umkmCategories.map(function (item) {
+                return { value: String(item.slug || ''), label: String(item.name || '') };
+            })
+            : [];
+        var eventCategoryOptions = [];
+        var initialMode = String(config.initialMode || 'event');
+        var mapMode = initialMode === 'tempat' || initialMode === 'umkm' ? initialMode : 'event';
+        var modeButtons = root.querySelectorAll('[data-map-mode]');
+        var directoryLink = root.querySelector('[data-map-directory-link]');
         var defaultBadgeVariants = ['primary', 'neutral', 'success', 'warning', 'danger', 'info'];
 
         var map = null;
@@ -82,6 +100,16 @@
         var filtersTimer = null;
 
         var markersLayer = null;
+        var placesLayer = null;
+        var placeMarkerById = {};
+        var placesById = {};
+        var placesRequestSeq = 0;
+        var placesController = null;
+        var umkmLayer = null;
+        var umkmById = {};
+        var umkmMarkerById = {};
+        var umkmRequestSeq = 0;
+        var umkmController = null;
         var markerById = {};
         var eventsById = {};
         var eventsRequestSeq = 0;
@@ -404,6 +432,61 @@
         });
 
         map.addLayer(markersLayer);
+
+        placesLayer = window.L.markerClusterGroup({
+            showCoverageOnHover: false,
+            zoomToBoundsOnClick: true,
+            spiderfyOnMaxZoom: true,
+            removeOutsideVisibleBounds: true,
+            maxClusterRadius: 46,
+            disableClusteringAtZoom: 17,
+            keyboard: true,
+            iconCreateFunction: function (cluster) {
+                var count = cluster.getChildCount();
+                var sizeClass = count >= 100 ? 'is-lg' : (count >= 10 ? 'is-md' : 'is-sm');
+                var size = sizeClass === 'is-lg' ? 58 : (sizeClass === 'is-md' ? 52 : 46);
+
+                return window.L.divIcon({
+                    html: '<span class="event-cluster-count">' + count + '</span>',
+                    className: 'event-cluster is-place ' + sizeClass,
+                    iconSize: window.L.point(size, size)
+                });
+            }
+        });
+
+        umkmLayer = window.L.markerClusterGroup({
+            showCoverageOnHover: false,
+            zoomToBoundsOnClick: true,
+            spiderfyOnMaxZoom: true,
+            removeOutsideVisibleBounds: true,
+            maxClusterRadius: 46,
+            disableClusteringAtZoom: 17,
+            keyboard: true,
+            iconCreateFunction: function (cluster) {
+                var count = cluster.getChildCount();
+                var sizeClass = count >= 100 ? 'is-lg' : (count >= 10 ? 'is-md' : 'is-sm');
+                var size = sizeClass === 'is-lg' ? 58 : (sizeClass === 'is-md' ? 52 : 46);
+
+                return window.L.divIcon({
+                    html: '<span class="event-cluster-count">' + count + '</span>',
+                    className: 'event-cluster is-umkm ' + sizeClass,
+                    iconSize: window.L.point(size, size)
+                });
+            }
+        });
+
+        if (categorySelect) {
+            Array.prototype.forEach.call(categorySelect.options, function (option) {
+                if (option.value === '') {
+                    return;
+                }
+
+                eventCategoryOptions.push({
+                    value: option.value,
+                    label: String(option.textContent || '').trim()
+                });
+            });
+        }
 
         map.on('click', function () {
             if (sheet.classList.contains('is-open')) {
@@ -1067,6 +1150,23 @@
             var total = Math.max(0, parseInt(String(meta && meta.total !== undefined ? meta.total : 0), 10) || 0);
             var shown = Math.max(0, parseInt(String(meta && meta.count !== undefined ? meta.count : total), 10) || 0);
 
+            if (mapMode === 'tempat' || mapMode === 'umkm') {
+                var isUmkmMode = mapMode === 'umkm';
+                var entityLabel = isUmkmMode ? 'UMKM' : 'tempat';
+
+                if (active) {
+                    countEl.textContent = total === 0
+                        ? 'Tidak ada ' + entityLabel + ' yang cocok'
+                        : total + ' ' + entityLabel + ' ditemukan';
+                } else if (total === 0) {
+                    countEl.textContent = isUmkmMode ? 'Belum ada UMKM berlokasi' : 'Belum ada tempat aktif';
+                } else {
+                    countEl.textContent = total + ' ' + entityLabel + (isUmkmMode ? ' berlokasi di Kota Cilegon' : ' di Kota Cilegon');
+                }
+
+                return;
+            }
+
             if (active) {
                 countEl.textContent = total === 0
                     ? 'Tidak ada event yang cocok'
@@ -1082,6 +1182,47 @@
 
         function showNoResultState() {
             var filters = readFilters();
+
+            if (mapMode === 'tempat' || mapMode === 'umkm') {
+                var isUmkmMode = mapMode === 'umkm';
+                var entityLabel = isUmkmMode ? 'UMKM' : 'tempat';
+                var directoryHref = isUmkmMode ? '/umkm' : '/tempat';
+
+                if (hasActiveFilters(filters)) {
+                    showEmpty({
+                        eyebrow: 'Tidak ditemukan',
+                        title: (isUmkmMode ? 'UMKM' : 'Tempat') + ' tidak ditemukan',
+                        description: 'Coba kata kunci lain atau longgarkan filter kategori dan kecamatan untuk melihat ' + entityLabel + ' lainnya.',
+                        action: {
+                            icon: 'rotate-ccw',
+                            label: 'Reset Filter',
+                            onClick: resetFilters
+                        },
+                        link: {
+                            icon: 'list',
+                            label: 'Buka Direktori',
+                            href: directoryHref
+                        }
+                    });
+
+                    return;
+                }
+
+                showEmpty({
+                    eyebrow: '',
+                    title: isUmkmMode ? 'Belum ada UMKM berlokasi' : 'Belum ada tempat aktif',
+                    description: isUmkmMode
+                        ? 'Admin belum menambahkan UMKM dengan koordinat lokasi di direktori UMKM Cilegon.'
+                        : 'Admin belum menambahkan tempat di direktori Cilegon Places.',
+                    link: {
+                        icon: 'list',
+                        label: 'Buka Direktori',
+                        href: directoryHref
+                    }
+                });
+
+                return;
+            }
 
             if (hasActiveFilters(filters)) {
                 showEmpty({
@@ -1289,6 +1430,619 @@
         }
 
         /* -----------------------------------------------------------------
+         * Data tempat Cilegon Places & marker peta
+         * --------------------------------------------------------------- */
+
+        function buildPlacesQuery() {
+            var filters = readFilters();
+            var params = new URLSearchParams();
+
+            if (filters.q !== '') {
+                params.set('q', filters.q);
+            }
+
+            if (filters.category !== '') {
+                params.set('category', filters.category);
+            }
+
+            if (filters.district !== '') {
+                params.set('district', filters.district);
+            }
+
+            var query = params.toString();
+
+            return query === '' ? '' : '?' + query;
+        }
+
+        function renderPlaces(list) {
+            clearActiveMarker();
+            placesById = {};
+            placeMarkerById = {};
+
+            if (placesLayer) {
+                placesLayer.clearLayers();
+            }
+
+            list.forEach(function (place) {
+                var id = String(place.id);
+                var latitude = Number(place.latitude);
+                var longitude = Number(place.longitude);
+                var category = place.category && typeof place.category === 'object' ? place.category : {};
+                var iconName = safeIcon(category.icon, 'map-pin');
+                var title = String(place.name || 'Tempat');
+
+                placesById[id] = place;
+
+                if (!isFinite(latitude) || !isFinite(longitude)) {
+                    return;
+                }
+
+                var markerIcon = window.L.divIcon({
+                    className: 'place-marker-wrap',
+                    html: '<span class="place-marker-pin"><i data-lucide="' + iconName + '"></i></span>',
+                    iconSize: [40, 46],
+                    iconAnchor: [20, 43]
+                });
+
+                var marker = window.L.marker([latitude, longitude], {
+                    icon: markerIcon,
+                    keyboard: true,
+                    title: title,
+                    alt: title,
+                    riseOnHover: true
+                });
+
+                marker.on('click', function (markerEvent) {
+                    if (markerEvent && markerEvent.originalEvent) {
+                        window.L.DomEvent.stopPropagation(markerEvent.originalEvent);
+                    }
+
+                    openPlacePreview(place, marker);
+                });
+
+                marker.bindTooltip(title, {
+                    direction: 'top',
+                    offset: [0, -44],
+                    className: 'event-marker-tooltip',
+                    opacity: 1
+                });
+
+                placesLayer.addLayer(marker);
+                placeMarkerById[id] = marker;
+            });
+
+            refreshIcons();
+        }
+
+        function loadPlaces() {
+            var sequence = ++placesRequestSeq;
+
+            if (placesController) {
+                placesController.abort();
+                placesController = null;
+            }
+
+            if (typeof AbortController !== 'undefined') {
+                placesController = new AbortController();
+            }
+
+            closePreview(false);
+            hideEmpty();
+
+            if (countEl) {
+                countEl.textContent = 'Memuat tempat...';
+            }
+
+            root.classList.add('is-fetching');
+
+            var requestOptions = {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            };
+
+            if (placesController) {
+                requestOptions.signal = placesController.signal;
+            }
+
+            fetch(placesUrl + buildPlacesQuery(), requestOptions)
+                .then(function (response) {
+                    if (response.status === 401) {
+                        var unauthorized = new Error('Unauthorized');
+                        unauthorized.code = 'unauthorized';
+                        throw unauthorized;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    return response.json();
+                })
+                .then(function (payload) {
+                    if (sequence !== placesRequestSeq) {
+                        return;
+                    }
+
+                    root.classList.remove('is-fetching');
+
+                    var data = payload && Array.isArray(payload.data) ? payload.data : [];
+                    var meta = payload && payload.meta && typeof payload.meta === 'object'
+                        ? payload.meta
+                        : { total: data.length, count: data.length };
+
+                    renderPlaces(data);
+                    updateToolbarCount(meta, false);
+
+                    if (data.length === 0) {
+                        showNoResultState();
+                    } else {
+                        hideEmpty();
+                    }
+                })
+                .catch(function (error) {
+                    if (error && error.name === 'AbortError') {
+                        return;
+                    }
+
+                    if (sequence !== placesRequestSeq) {
+                        return;
+                    }
+
+                    root.classList.remove('is-fetching');
+
+                    if (error && error.code === 'unauthorized') {
+                        window.location.assign(homeUrl);
+                        return;
+                    }
+
+                    placesById = {};
+                    renderPlaces([]);
+                    updateToolbarCount(null, true);
+
+                    showEmpty({
+                        eyebrow: 'Koneksi terputus',
+                        title: 'Tempat tidak dapat dimuat',
+                        description: 'Periksa koneksi internet Anda, lalu coba lagi untuk memuat tempat di Kota Cilegon.',
+                        action: {
+                            icon: 'refresh-cw',
+                            label: 'Coba Lagi',
+                            onClick: loadPlaces
+                        }
+                    });
+                });
+        }
+
+        /* -----------------------------------------------------------------
+         * Data UMKM Discovery & marker peta
+         * --------------------------------------------------------------- */
+
+        function renderUmkm(list) {
+            clearActiveMarker();
+            umkmById = {};
+            umkmMarkerById = {};
+
+            if (umkmLayer) {
+                umkmLayer.clearLayers();
+            }
+
+            list.forEach(function (umkm) {
+                var id = String(umkm.id);
+                var latitude = Number(umkm.latitude);
+                var longitude = Number(umkm.longitude);
+                var category = umkm.category && typeof umkm.category === 'object' ? umkm.category : {};
+                var iconName = safeIcon(category.icon, 'store');
+                var title = String(umkm.name || 'UMKM');
+
+                umkmById[id] = umkm;
+
+                if (!isFinite(latitude) || !isFinite(longitude)) {
+                    return;
+                }
+
+                var markerIcon = window.L.divIcon({
+                    className: 'place-marker-wrap',
+                    html: '<span class="place-marker-pin"><i data-lucide="' + iconName + '"></i></span>',
+                    iconSize: [40, 46],
+                    iconAnchor: [20, 43]
+                });
+
+                var marker = window.L.marker([latitude, longitude], {
+                    icon: markerIcon,
+                    keyboard: true,
+                    title: title,
+                    alt: title,
+                    riseOnHover: true
+                });
+
+                marker.on('click', function (markerEvent) {
+                    if (markerEvent && markerEvent.originalEvent) {
+                        window.L.DomEvent.stopPropagation(markerEvent.originalEvent);
+                    }
+
+                    openUmkmPreview(umkm, marker);
+                });
+
+                marker.bindTooltip(title, {
+                    direction: 'top',
+                    offset: [0, -44],
+                    className: 'event-marker-tooltip',
+                    opacity: 1
+                });
+
+                umkmLayer.addLayer(marker);
+                umkmMarkerById[id] = marker;
+            });
+
+            refreshIcons();
+        }
+
+        function loadUmkm() {
+            var sequence = ++umkmRequestSeq;
+
+            if (umkmController) {
+                umkmController.abort();
+                umkmController = null;
+            }
+
+            if (typeof AbortController !== 'undefined') {
+                umkmController = new AbortController();
+            }
+
+            closePreview(false);
+            hideEmpty();
+
+            if (countEl) {
+                countEl.textContent = 'Memuat UMKM...';
+            }
+
+            root.classList.add('is-fetching');
+
+            var requestOptions = {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            };
+
+            if (umkmController) {
+                requestOptions.signal = umkmController.signal;
+            }
+
+            fetch(umkmUrl + buildPlacesQuery(), requestOptions)
+                .then(function (response) {
+                    if (response.status === 401) {
+                        var unauthorized = new Error('Unauthorized');
+                        unauthorized.code = 'unauthorized';
+                        throw unauthorized;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    return response.json();
+                })
+                .then(function (payload) {
+                    if (sequence !== umkmRequestSeq) {
+                        return;
+                    }
+
+                    root.classList.remove('is-fetching');
+
+                    var data = payload && Array.isArray(payload.data) ? payload.data : [];
+                    var meta = payload && payload.meta && typeof payload.meta === 'object'
+                        ? payload.meta
+                        : { total: data.length, count: data.length };
+
+                    renderUmkm(data);
+                    updateToolbarCount(meta, false);
+
+                    if (data.length === 0) {
+                        showNoResultState();
+                    } else {
+                        hideEmpty();
+                    }
+                })
+                .catch(function (error) {
+                    if (error && error.name === 'AbortError') {
+                        return;
+                    }
+
+                    if (sequence !== umkmRequestSeq) {
+                        return;
+                    }
+
+                    root.classList.remove('is-fetching');
+
+                    if (error && error.code === 'unauthorized') {
+                        window.location.assign(homeUrl);
+                        return;
+                    }
+
+                    umkmById = {};
+                    renderUmkm([]);
+                    updateToolbarCount(null, true);
+
+                    showEmpty({
+                        eyebrow: 'Koneksi terputus',
+                        title: 'UMKM tidak dapat dimuat',
+                        description: 'Periksa koneksi internet Anda, lalu coba lagi untuk memuat UMKM di Kota Cilegon.',
+                        action: {
+                            icon: 'refresh-cw',
+                            label: 'Coba Lagi',
+                            onClick: loadUmkm
+                        }
+                    });
+                });
+        }
+
+        function buildUmkmPreviewContent(umkm) {
+            var category = umkm.category && typeof umkm.category === 'object' ? umkm.category : {};
+            var district = umkm.district && typeof umkm.district === 'object' ? umkm.district : {};
+            var village = umkm.village && typeof umkm.village === 'object' ? umkm.village : {};
+            var media = el('div', 'event-preview-media');
+            var photoUrl = typeof umkm.logo_url === 'string' ? umkm.logo_url : '';
+
+            if (photoUrl !== '') {
+                var image = document.createElement('img');
+                image.src = photoUrl;
+                image.alt = 'Foto ' + String(umkm.name || 'UMKM');
+                image.loading = 'lazy';
+                image.addEventListener('error', function () {
+                    clearNode(media);
+                    media.className = 'event-preview-media is-placeholder';
+                    media.appendChild(buildPreviewPlaceholder(umkm, category));
+                    refreshIcons();
+                });
+                media.appendChild(image);
+            } else {
+                media.className = 'event-preview-media is-placeholder';
+                media.appendChild(buildPreviewPlaceholder(umkm, category));
+            }
+
+            var content = el('div', 'event-preview-content');
+            var badges = el('div', 'event-preview-badges');
+
+            badges.appendChild(buildBadge({
+                label: category.name || 'UMKM',
+                variant: 'primary',
+                icon: category.icon || 'store'
+            }, 'primary'));
+
+            if (umkm.is_verified) {
+                badges.appendChild(buildBadge({ label: 'Terverifikasi', variant: 'success', icon: 'badge-check' }, 'success'));
+            }
+
+            content.appendChild(badges);
+
+            var title = el('h2', 'event-preview-title', String(umkm.name || 'UMKM'));
+            title.id = 'event-preview-title';
+            content.appendChild(title);
+
+            var meta = el('ul', 'event-preview-meta');
+            var locationSecondary = [];
+
+            if (village.name) {
+                locationSecondary.push('Kel. ' + String(village.name));
+            }
+
+            if (district.name) {
+                locationSecondary.push('Kec. ' + String(district.name));
+            }
+
+            meta.appendChild(createMetaRow('map-pin', umkm.address || String(umkm.name || 'UMKM'), locationSecondary.join(' - ')));
+
+            if (umkm.opening_hours) {
+                meta.appendChild(createMetaRow('clock', umkm.opening_hours, ''));
+            }
+
+            content.appendChild(meta);
+
+            if (umkm.excerpt) {
+                content.appendChild(el('p', 'event-preview-desc', String(umkm.excerpt)));
+            }
+
+            if (umkm.contact) {
+                var contactWrap = el('div', 'event-preview-facts');
+                var contactFact = el('span', 'event-fact');
+                contactFact.appendChild(makeIcon('phone'));
+                contactFact.appendChild(document.createTextNode(String(umkm.contact)));
+                contactWrap.appendChild(contactFact);
+                content.appendChild(contactWrap);
+            }
+
+            var footer = el('div', 'event-preview-footer');
+            var actions = el('div', 'event-preview-actions');
+            var detailUrl = typeof umkm.detail_url === 'string' ? umkm.detail_url : '';
+
+            if (/^https?:\/\//.test(detailUrl)) {
+                var detailLink = document.createElement('a');
+                detailLink.href = detailUrl;
+                detailLink.className = 'btn btn-primary btn-sm';
+                detailLink.appendChild(makeIcon('eye'));
+                detailLink.appendChild(el('span', 'btn-label', 'Lihat Detail'));
+                actions.appendChild(detailLink);
+            }
+
+            if (typeof umkm.maps_url === 'string' && /^https?:\/\//.test(umkm.maps_url)) {
+                var navLink = document.createElement('a');
+                navLink.href = umkm.maps_url;
+                navLink.target = '_blank';
+                navLink.rel = 'noopener noreferrer';
+                navLink.className = 'btn btn-secondary btn-sm';
+                navLink.appendChild(makeIcon('navigation'));
+                navLink.appendChild(el('span', 'btn-label', 'Navigasi'));
+                actions.appendChild(navLink);
+            }
+
+            if (actions.childNodes.length > 0) {
+                footer.appendChild(actions);
+            }
+
+            content.appendChild(footer);
+
+            var fragment = document.createDocumentFragment();
+            fragment.appendChild(media);
+            fragment.appendChild(content);
+
+            return fragment;
+        }
+
+        function openUmkmPreview(umkm, marker) {
+            if (!sheetContent) {
+                return;
+            }
+
+            hideEmpty();
+            clearActiveMarker();
+
+            window.clearTimeout(clearSheetTimer);
+            clearNode(sheetContent);
+            sheetContent.appendChild(buildUmkmPreviewContent(umkm));
+            sheetContent.scrollTop = 0;
+
+            activeEventId = 'umkm:' + String(umkm.id);
+            activeMarker = marker;
+
+            if (marker) {
+                marker.setZIndexOffset(1000);
+
+                var markerElement = marker.getElement();
+
+                if (markerElement) {
+                    markerElement.classList.add('is-active');
+                }
+            }
+
+            sheet.classList.add('is-open');
+            sheet.setAttribute('aria-hidden', 'false');
+            refreshIcons();
+
+            try {
+                sheet.focus({ preventScroll: true });
+            } catch (error) {
+                sheet.focus();
+            }
+
+            ensureMarkerVisible(window.L.latLng(Number(umkm.latitude), Number(umkm.longitude)));
+        }
+
+        /* -----------------------------------------------------------------
+         * Filter pencarian
+         * --------------------------------------------------------------- */
+
+        function refreshData() {
+            if (mapMode === 'tempat') {
+                loadPlaces();
+            } else if (mapMode === 'umkm') {
+                loadUmkm();
+            } else {
+                loadEvents();
+            }
+        }
+
+        function rebuildCategoryOptions() {
+            if (!categorySelect) {
+                return;
+            }
+
+            var source = mapMode === 'tempat'
+                ? placeCategoryOptions
+                : (mapMode === 'umkm' ? umkmCategoryOptions : eventCategoryOptions);
+
+            clearNode(categorySelect);
+
+            var allOption = document.createElement('option');
+            allOption.value = '';
+            allOption.textContent = mapMode === 'tempat'
+                ? 'Semua Kategori Tempat'
+                : (mapMode === 'umkm' ? 'Semua Kategori UMKM' : 'Semua Kategori');
+            categorySelect.appendChild(allOption);
+
+            source.forEach(function (item) {
+                var option = document.createElement('option');
+                option.value = item.value;
+                option.textContent = item.label;
+                categorySelect.appendChild(option);
+            });
+        }
+
+        function applyMode() {
+            var isPlaceMode = mapMode === 'tempat' || mapMode === 'umkm';
+
+            if (isPlaceMode) {
+                if (map.hasLayer(markersLayer)) {
+                    map.removeLayer(markersLayer);
+                }
+
+                if (mapMode === 'tempat') {
+                    if (!map.hasLayer(placesLayer)) {
+                        placesLayer.addTo(map);
+                    }
+
+                    if (map.hasLayer(umkmLayer)) {
+                        map.removeLayer(umkmLayer);
+                    }
+                } else {
+                    if (!map.hasLayer(umkmLayer)) {
+                        umkmLayer.addTo(map);
+                    }
+
+                    if (map.hasLayer(placesLayer)) {
+                        map.removeLayer(placesLayer);
+                    }
+                }
+            } else {
+                if (!map.hasLayer(markersLayer)) {
+                    markersLayer.addTo(map);
+                }
+
+                if (map.hasLayer(placesLayer)) {
+                    map.removeLayer(placesLayer);
+                }
+
+                if (map.hasLayer(umkmLayer)) {
+                    map.removeLayer(umkmLayer);
+                }
+            }
+
+            var filterActive = searchInput ? searchInput.value.trim() !== '' : false;
+            currentDistrict = districtSelect ? districtSelect.value : '';
+            currentVillage = villageSelect ? villageSelect.value : '';
+            rebuildCategoryOptions();
+
+            if (categorySelect) {
+                categorySelect.value = '';
+            }
+
+            if (searchInput) {
+                searchInput.placeholder = mapMode === 'tempat'
+                    ? 'Cari tempat, fasilitas, kecamatan, atau kategori...'
+                    : (mapMode === 'umkm'
+                        ? 'Cari UMKM, alamat, kecamatan, atau kategori...'
+                        : 'Cari event, lokasi, kelurahan, atau kategori...');
+            }
+
+            if (villageField) {
+                villageField.hidden = isPlaceMode;
+            }
+
+            if (directoryLink) {
+                directoryLink.href = mapMode === 'umkm' ? '/umkm' : '/tempat';
+            }
+
+            Array.prototype.forEach.call(modeButtons, function (button) {
+                var isActive = button.getAttribute('data-map-mode') === mapMode;
+                button.classList.toggle('is-active', isActive);
+                button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+
+            if (!filterActive && searchField) {
+                setSearchExpanded(false);
+            }
+
+            refreshIcons();
+        }
+
+        /* -----------------------------------------------------------------
          * Filter pencarian
          * --------------------------------------------------------------- */
 
@@ -1323,7 +2077,7 @@
                 }
             }
 
-            loadEvents();
+            refreshData();
         }
 
         function resetFilters() {
@@ -1729,6 +2483,186 @@
             ensureMarkerVisible(window.L.latLng(Number(event.latitude), Number(event.longitude)));
         }
 
+        function buildPlacePreviewContent(place) {
+            var category = place.category && typeof place.category === 'object' ? place.category : {};
+            var district = place.district && typeof place.district === 'object' ? place.district : {};
+            var village = place.village && typeof place.village === 'object' ? place.village : {};
+            var media = el('div', 'event-preview-media');
+            var photoUrl = typeof place.photo_url === 'string' ? place.photo_url : '';
+
+            if (photoUrl !== '') {
+                var image = document.createElement('img');
+                image.src = photoUrl;
+                image.alt = 'Foto ' + String(place.name || 'tempat');
+                image.loading = 'lazy';
+                image.addEventListener('error', function () {
+                    clearNode(media);
+                    media.className = 'event-preview-media is-placeholder';
+                    media.appendChild(buildPreviewPlaceholder(place, category));
+                    refreshIcons();
+                });
+                media.appendChild(image);
+            } else {
+                media.className = 'event-preview-media is-placeholder';
+                media.appendChild(buildPreviewPlaceholder(place, category));
+            }
+
+            var content = el('div', 'event-preview-content');
+            var badges = el('div', 'event-preview-badges');
+
+            badges.appendChild(buildBadge({
+                label: category.name || 'Tempat',
+                variant: 'primary',
+                icon: category.icon || 'map-pin'
+            }, 'primary'));
+
+            if (place.is_verified) {
+                badges.appendChild(buildBadge({ label: 'Terverifikasi', variant: 'success', icon: 'badge-check' }, 'success'));
+            }
+
+            content.appendChild(badges);
+
+            var title = el('h2', 'event-preview-title', String(place.name || 'Tempat'));
+            title.id = 'event-preview-title';
+            content.appendChild(title);
+
+            var meta = el('ul', 'event-preview-meta');
+            var locationSecondary = [];
+
+            if (village.name) {
+                locationSecondary.push('Kel. ' + String(village.name));
+            }
+
+            if (district.name) {
+                locationSecondary.push('Kec. ' + String(district.name));
+            }
+
+            meta.appendChild(createMetaRow('map-pin', place.address || String(place.name || 'Tempat'), locationSecondary.join(' - ')));
+
+            if (place.opening_hours) {
+                meta.appendChild(createMetaRow('clock', place.opening_hours, ''));
+            }
+
+            content.appendChild(meta);
+
+            if (place.excerpt) {
+                content.appendChild(el('p', 'event-preview-desc', String(place.excerpt)));
+            }
+
+            if (Array.isArray(place.facilities) && place.facilities.length > 0) {
+                var facilities = el('div', 'event-preview-facts');
+
+                place.facilities.slice(0, 4).forEach(function (facility) {
+                    var fact = el('span', 'event-fact');
+                    fact.appendChild(makeIcon('check'));
+                    fact.appendChild(document.createTextNode(String(facility)));
+                    facilities.appendChild(fact);
+                });
+
+                content.appendChild(facilities);
+            }
+
+            var events = Array.isArray(place.event_preview) ? place.event_preview : [];
+
+            if (events.length > 0) {
+                var eventsWrap = el('div', 'event-preview-place-events');
+                eventsWrap.appendChild(el('p', 'event-preview-place-events-label', 'Event mendatang di tempat ini'));
+                var eventList = el('ul', 'event-preview-place-event-list');
+
+                events.forEach(function (eventItem) {
+                    var item = el('li');
+                    var link = document.createElement('a');
+                    link.href = typeof eventItem.detail_url === 'string' ? eventItem.detail_url : '#';
+                    link.textContent = String(eventItem.title || 'Event');
+                    item.appendChild(link);
+
+                    if (eventItem.date_label) {
+                        item.appendChild(document.createTextNode(' · ' + String(eventItem.date_label)));
+                    }
+
+                    eventList.appendChild(item);
+                });
+
+                eventsWrap.appendChild(eventList);
+                content.appendChild(eventsWrap);
+            }
+
+            var footer = el('div', 'event-preview-footer');
+            var actions = el('div', 'event-preview-actions');
+            var detailUrl = typeof place.detail_url === 'string' ? place.detail_url : '';
+
+            if (/^https?:\/\//.test(detailUrl)) {
+                var detailLink = document.createElement('a');
+                detailLink.href = detailUrl;
+                detailLink.className = 'btn btn-primary btn-sm';
+                detailLink.appendChild(makeIcon('eye'));
+                detailLink.appendChild(el('span', 'btn-label', 'Lihat Detail'));
+                actions.appendChild(detailLink);
+            }
+
+            if (typeof place.maps_url === 'string' && /^https?:\/\//.test(place.maps_url)) {
+                var navLink = document.createElement('a');
+                navLink.href = place.maps_url;
+                navLink.target = '_blank';
+                navLink.rel = 'noopener noreferrer';
+                navLink.className = 'btn btn-secondary btn-sm';
+                navLink.appendChild(makeIcon('navigation'));
+                navLink.appendChild(el('span', 'btn-label', 'Navigasi'));
+                actions.appendChild(navLink);
+            }
+
+            if (actions.childNodes.length > 0) {
+                footer.appendChild(actions);
+            }
+
+            content.appendChild(footer);
+
+            var fragment = document.createDocumentFragment();
+            fragment.appendChild(media);
+            fragment.appendChild(content);
+
+            return fragment;
+        }
+
+        function openPlacePreview(place, marker) {
+            if (!sheetContent) {
+                return;
+            }
+
+            hideEmpty();
+            clearActiveMarker();
+
+            window.clearTimeout(clearSheetTimer);
+            clearNode(sheetContent);
+            sheetContent.appendChild(buildPlacePreviewContent(place));
+            sheetContent.scrollTop = 0;
+
+            activeEventId = 'place:' + String(place.id);
+            activeMarker = marker;
+
+            if (marker) {
+                marker.setZIndexOffset(1000);
+
+                var markerElement = marker.getElement();
+
+                if (markerElement) {
+                    markerElement.classList.add('is-active');
+                }
+            }
+
+            sheet.classList.add('is-open');
+            sheet.setAttribute('aria-hidden', 'false');
+            refreshIcons();
+
+            try {
+                sheet.focus({ preventScroll: true });
+            } catch (error) {
+                sheet.focus();
+            }
+
+            ensureMarkerVisible(window.L.latLng(Number(place.latitude), Number(place.longitude)));
+        }
+
         function closePreview(returnFocus) {
             if (!sheet.classList.contains('is-open')) {
                 return;
@@ -1923,7 +2857,26 @@
         captureVillageOptions();
         syncVillageFilter();
 
-        loadEvents();
+        Array.prototype.forEach.call(modeButtons, function (button) {
+            button.addEventListener('click', function () {
+                var rawNextMode = button.getAttribute('data-map-mode');
+                var nextMode = rawNextMode === 'tempat' || rawNextMode === 'umkm' ? rawNextMode : 'event';
+
+                if (nextMode === mapMode) {
+                    return;
+                }
+
+                mapMode = nextMode;
+                closePreview(false);
+                applyMode();
+                syncUrl();
+                fitAll(true);
+                refreshData();
+            });
+        });
+
+        applyMode();
+        refreshData();
 
         loadDistricts()
             .then(function () {

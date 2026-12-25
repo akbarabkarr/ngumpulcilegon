@@ -15,6 +15,8 @@ $categories = is_array($categories ?? null) ? $categories : [];
 $districts = is_array($districts ?? null) ? $districts : [];
 $villages = is_array($villages ?? null) ? $villages : [];
 $filters = is_array($filters ?? null) ? $filters : ['q' => '', 'category' => '', 'district' => '', 'village' => ''];
+$mapMode = (string) ($mapMode ?? 'event');
+$mapMode = in_array($mapMode, ['tempat', 'umkm'], true) ? $mapMode : 'event';
 $mapConfigJson = json_encode(
     is_array($mapConfig ?? null) ? $mapConfig : [],
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT,
@@ -33,7 +35,26 @@ $mapConfigJson = json_encode(
             <span>Memuat peta Kota Cilegon...</span>
         </div>
 
-        <section class="map-toolbar" aria-label="Pencarian dan filter event">
+        <section class="map-toolbar" aria-label="Pencarian dan filter peta">
+            <div class="map-mode-switch" role="group" aria-label="Pilih jenis data di peta">
+                <button type="button" class="map-mode-btn<?= $mapMode === 'event' ? ' is-active' : '' ?>" data-map-mode="event" aria-pressed="<?= $mapMode === 'event' ? 'true' : 'false' ?>">
+                    <i data-lucide="calendar-days" aria-hidden="true"></i>
+                    <span>Event</span>
+                </button>
+                <button type="button" class="map-mode-btn<?= $mapMode === 'tempat' ? ' is-active' : '' ?>" data-map-mode="tempat" aria-pressed="<?= $mapMode === 'tempat' ? 'true' : 'false' ?>">
+                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                    <span>Tempat</span>
+                </button>
+                <button type="button" class="map-mode-btn<?= $mapMode === 'umkm' ? ' is-active' : '' ?>" data-map-mode="umkm" aria-pressed="<?= $mapMode === 'umkm' ? 'true' : 'false' ?>">
+                    <i data-lucide="store" aria-hidden="true"></i>
+                    <span>UMKM</span>
+                </button>
+                <a class="map-mode-link" data-map-directory-link href="<?= e(url($mapMode === 'umkm' ? '/umkm' : '/tempat')) ?>">
+                    <i data-lucide="list" aria-hidden="true"></i>
+                    <span>Direktori</span>
+                </a>
+            </div>
+
             <form class="map-toolbar-form" data-map-filters role="search">
                 <?php $mapSearchExpanded = trim((string) ($filters['q'] ?? '')) !== ''; ?>
                 <div class="map-search-field<?= $mapSearchExpanded ? '' : ' is-collapsed' ?>" data-map-search-field>

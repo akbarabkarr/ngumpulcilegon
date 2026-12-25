@@ -209,6 +209,9 @@ final class Event extends Model
         return match ($sort) {
             'newest' => 'e.created_at DESC, e.id DESC',
             'title' => 'e.title ASC, e.start_at ASC',
+            'popular' => "(SELECT COUNT(*) FROM registrations r
+                           WHERE r.event_id = e.id
+                             AND r.status IN ('registered', 'checked_in')) DESC, e.start_at ASC, e.id ASC",
             default => 'e.start_at ASC, e.id ASC',
         };
     }

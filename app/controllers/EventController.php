@@ -9,6 +9,7 @@ use App\Core\Logger;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
+use App\Models\Community;
 use App\Models\District;
 use App\Models\Event;
 use App\Models\EventContact;
@@ -31,7 +32,7 @@ final class EventController extends UserController
 {
     public function create(Request $request): Response
     {
-        return $this->renderForm(null);
+        return $this->renderForm(null, $request);
     }
 
     public function store(Request $request): Response
@@ -44,8 +45,29 @@ final class EventController extends UserController
 
         $input = $this->formInput($request);
         $submit = $this->isSubmit($request);
+        $communityId = null;
+        $communitySlug = '';
+        $rawCommunityId = trim((string) $request->input('community_id', ''));
+
+        if ($rawCommunityId !== '') {
+            $candidate = ctype_digit($rawCommunityId) ? Community::find((int) $rawCommunityId) : null;
+
+            if ($candidate === null || !Community::isManager((int) $candidate['id'], (int) $user['id'])) {
+                abort(403, 'Anda bukan pengelola komunitas ini.');
+            }
+
+            if ((string) $candidate['status'] !== 'active') {
+                Session::flashSet('toast', ['type' => 'error', 'message' => 'Komunitas sedang tidak aktif.']);
+
+                return redirect('/komunitas', 302);
+            }
+
+            $communityId = (int) $candidate['id'];
+            $communitySlug = (string) $candidate['slug'];
+        }
+
         $service = new EventManagementService();
-        $result = $service->create((int) $user['id'], $input, $this->posterFile($request), $submit);
+        $result = $service->create((int) $user['id'], $input, $this->posterFile($request), $submit, $communityId);
 
         if (!$result['ok']) {
             Session::flashSet('errors', $result['errors']);
@@ -60,7 +82,7 @@ final class EventController extends UserController
                 return redirect('/event/' . rawurlencode((string) $result['slug']) . '/edit', 302);
             }
 
-            return redirect('/event/buat', 302);
+            return redirect('/event/buat' . ($communitySlug !== '' ? '?komunitas=' . rawurlencode($communitySlug) : ''), 302);
         }
 
         Session::flashSet('toast', [
@@ -413,7 +435,7 @@ final class EventController extends UserController
     /**
      * @param array<string, mixed>|null $event
      */
-    private function renderForm(?array $event): Response
+    private function renderForm(?array $event, ?Request $request = null): Response
     {
         $user = Auth::user();
 
@@ -426,6 +448,29 @@ final class EventController extends UserController
         $errors = flash('errors', []);
         $errors = is_array($errors) ? $errors : [];
         $isEdit = $event !== null;
+        $communityContext = null;
+
+        if (!$isEdit && $request !== null) {
+            $communitySlug = trim((string) $request->query('komunitas', ''));
+
+            if ($communitySlug !== '') {
+                $community = Community::findBySlugDetailed($communitySlug);
+
+                if ($community === null || (string) $community['status'] !== 'active') {
+                    abort(404, 'Komunitas tidak ditemukan.');
+                }
+
+                if (!Community::isManager((int) $community['id'], (int) $user['id'])) {
+                    abort(403, 'Hanya pengelola komunitas yang dapat membuat event komunitas.');
+                }
+
+                $communityContext = [
+                    'id' => (int) $community['id'],
+                    'name' => (string) $community['name'],
+                    'slug' => (string) $community['slug'],
+                ];
+            }
+        }
 
         if ($isEdit) {
             $price = (float) ($event['price'] ?? 0);
@@ -542,6 +587,7 @@ final class EventController extends UserController
             'mapConfig' => $mapConfig,
             'eventStatusMeta' => EventManagementService::eventStatusMeta(),
             'checkinMethodMeta' => EventPassService::methodMeta(),
+            'communityContext' => $communityContext,
             'useLeaflet' => true,
             'includeEventFormScript' => true,
         ]);

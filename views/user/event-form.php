@@ -80,6 +80,7 @@ $renderContactRow = static function (string $index, string $type, string $value)
     <?php
     return (string) ob_get_clean();
 };
+$communityContext = is_array($communityContext ?? null) ? $communityContext : null;
 $currentStatus = $isEdit ? (string) ($event['event_status'] ?? 'draft') : 'draft';
 $statusMeta = is_array($eventStatusMeta ?? null) ? $eventStatusMeta : [];
 $currentPoster = $isEdit && !empty($event['poster']) && empty($oldRemovePoster)
@@ -168,9 +169,19 @@ $scheduleFields = [
 <div class="page-shell is-narrow event-form-shell">
     <div class="page-heading">
         <div class="page-heading-copy">
-            <h1><?= $isEdit ? 'Edit Event' : 'Buat Event' ?></h1>
+            <h1><?= $isEdit ? 'Edit Event' : ($communityContext !== null ? 'Buat Event Komunitas' : 'Buat Event') ?></h1>
         </div>
     </div>
+
+    <?php if (!$isEdit && $communityContext !== null): ?>
+        <div class="alert alert-info event-form-alert" role="status">
+            <i data-lucide="users-round" aria-hidden="true"></i>
+            <div>
+                <p class="alert-title">Event untuk komunitas <?= e((string) $communityContext['name']) ?></p>
+                <p>Event ini dibuat lewat sistem event yang sama dan akan tampil di halaman Event Komunitas. Setelah terbit, event otomatis tercatat sebagai kegiatan komunitas.</p>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <?php if ($errors !== []): ?>
         <div class="alert alert-danger event-form-alert alert-with-badi" role="alert">
@@ -245,6 +256,8 @@ $scheduleFields = [
         <?= csrf_field() ?>
         <?php if ($isEdit): ?>
             <?= method_field('PATCH') ?>
+        <?php elseif ($communityContext !== null): ?>
+            <input type="hidden" name="community_id" value="<?= (int) $communityContext['id'] ?>">
         <?php endif; ?>
 
         <section class="card event-form-card" aria-labelledby="event-form-main-title">

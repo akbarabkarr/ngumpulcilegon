@@ -9,6 +9,7 @@ $adminActive = (string) ($adminActive ?? 'dashboard');
 $adminPendingCount = (int) ($adminPendingCount ?? 0);
 $adminRejectedCount = (int) ($adminRejectedCount ?? 0);
 $adminVerificationPendingCount = (int) ($adminVerificationPendingCount ?? 0);
+$adminCommunityVerificationPendingCount = (int) ($adminCommunityVerificationPendingCount ?? 0);
 $adminOpenReportCount = (int) ($adminOpenReportCount ?? 0);
 $siteSettings = is_array($siteSettings ?? null) ? $siteSettings : [];
 $siteName = trim((string) ($siteSettings['site_name'] ?? '')) ?: config('app.name');
@@ -27,14 +28,19 @@ $adminNavGroups = [
             ['key' => 'events', 'label' => 'Semua Event', 'href' => '/admin/event', 'icon' => 'calendar-days'],
             ['key' => 'moderation', 'label' => 'Moderasi Konten', 'href' => '/admin/moderasi', 'icon' => 'shield-alert', 'badge' => $adminRejectedCount],
             ['key' => 'verifications', 'label' => 'Verifikasi', 'href' => '/admin/verifikasi', 'icon' => 'shield-check', 'badge' => $adminVerificationPendingCount],
+            ['key' => 'community_verifications', 'label' => 'Verifikasi Komunitas', 'href' => '/admin/komunitas/verifikasi', 'icon' => 'badge-check', 'badge' => $adminCommunityVerificationPendingCount],
             ['key' => 'reports', 'label' => 'Laporan', 'href' => '/admin/laporan', 'icon' => 'flag', 'badge' => $adminOpenReportCount],
         ],
     ],
     [
         'label' => 'Data & Pengguna',
         'items' => [
+            ['key' => 'communities', 'label' => 'Komunitas', 'href' => '/admin/komunitas', 'icon' => 'users-round'],
             ['key' => 'categories', 'label' => 'Kategori', 'href' => '/admin/kategori', 'icon' => 'shapes'],
             ['key' => 'places', 'label' => 'Tempat', 'href' => '/admin/tempat', 'icon' => 'map-pin'],
+            ['key' => 'place_categories', 'label' => 'Kategori Tempat', 'href' => '/admin/tempat/kategori', 'icon' => 'map'],
+            ['key' => 'umkm', 'label' => 'UMKM', 'href' => '/admin/umkm', 'icon' => 'store'],
+            ['key' => 'umkm_categories', 'label' => 'Kategori UMKM', 'href' => '/admin/umkm/kategori', 'icon' => 'tags'],
             ['key' => 'users', 'label' => 'Pengguna', 'href' => '/admin/pengguna', 'icon' => 'users'],
         ],
     ],

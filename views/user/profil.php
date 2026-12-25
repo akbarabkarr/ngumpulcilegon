@@ -8,6 +8,8 @@
 $summary = is_array($summary ?? null) ? $summary : [];
 $errors = is_array($errors ?? null) ? $errors : [];
 $organizer = is_array($summary['organizer'] ?? null) ? $summary['organizer'] : null;
+$joinedCommunities = is_array($joinedCommunities ?? null) ? $joinedCommunities : [];
+$pendingCommunities = is_array($pendingCommunities ?? null) ? $pendingCommunities : [];
 
 $name = trim((string) ($user['name'] ?? 'Pengguna'));
 $bio = trim((string) ($user['bio'] ?? ''));
@@ -198,6 +200,97 @@ $reputationVariant = $reputationStatus === 'good' ? 'success' : 'neutral';
             </div>
         </section>
     </div>
+
+    <section class="card profile-card cm-profile-card" aria-labelledby="profile-communities-title">
+        <div class="profile-card-head">
+            <span class="profile-card-icon" aria-hidden="true">
+                <i data-lucide="users-round"></i>
+            </span>
+            <div>
+                <h2 id="profile-communities-title" class="profile-card-title">Komunitas Saya</h2>
+                <p class="profile-card-subtitle">Komunitas yang Anda ikuti dan permintaan bergabung yang sedang ditinjau.</p>
+            </div>
+            <a href="<?= e(url('/komunitas')) ?>" class="cm-head-link">
+                <span>Cari Komunitas</span>
+                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            </a>
+        </div>
+        <div class="profile-card-body">
+            <?php if ($joinedCommunities === [] && $pendingCommunities === []): ?>
+                <div class="cm-inline-empty">
+                    <span class="cm-inline-empty-icon" aria-hidden="true"><i data-lucide="users-round"></i></span>
+                    <div>
+                        <p class="cm-inline-empty-title">Belum mengikuti komunitas</p>
+                        <p class="cm-inline-empty-desc">Temukan komunitas warga Kota Cilegon sesuai minat dan kecamatanmu di direktori.</p>
+                    </div>
+                    <a href="<?= e(url('/komunitas')) ?>" class="btn btn-primary btn-sm">
+                        <i data-lucide="compass" aria-hidden="true"></i>
+                        <span class="btn-label">Jelajahi Komunitas</span>
+                    </a>
+                </div>
+            <?php else: ?>
+                <?php if ($pendingCommunities !== []): ?>
+                    <div class="cm-subsection">
+                        <div class="cm-subsection-head">
+                            <h3 class="cm-subsection-title">Menunggu Persetujuan</h3>
+                            <span class="cm-subsection-count"><?= count($pendingCommunities) ?> permintaan</span>
+                        </div>
+                        <div class="cm-profile-community-list">
+                            <?php foreach ($pendingCommunities as $pendingCommunity): ?>
+                                <?php $pendingSlug = (string) ($pendingCommunity['slug'] ?? ''); ?>
+                                <a href="<?= e(url('/komunitas/' . rawurlencode($pendingSlug))) ?>" class="cm-profile-community-item">
+                                    <?= render_component('community-logo', ['community' => $pendingCommunity, 'size' => 'sm']) ?>
+                                    <div class="cm-profile-community-copy">
+                                        <strong><?= e((string) ($pendingCommunity['name'] ?? 'Komunitas')) ?></strong>
+                                        <span><?= e((string) ($pendingCommunity['category_name'] ?? 'Komunitas')) ?><?= !empty($pendingCommunity['district_name']) ? ' - ' . e((string) $pendingCommunity['district_name']) : '' ?></span>
+                                    </div>
+                                    <?= render_component('badge', ['label' => 'Menunggu Persetujuan', 'variant' => 'warning', 'icon' => 'clock']) ?>
+                                    <i data-lucide="chevron-right" class="cm-profile-community-arrow" aria-hidden="true"></i>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($joinedCommunities !== []): ?>
+                    <div class="cm-subsection">
+                        <div class="cm-subsection-head">
+                            <h3 class="cm-subsection-title">Komunitas yang Diikuti</h3>
+                            <span class="cm-subsection-count"><?= count($joinedCommunities) ?> komunitas</span>
+                        </div>
+                        <div class="cm-profile-community-list">
+                            <?php foreach ($joinedCommunities as $joinedCommunity): ?>
+                                <?php
+                                $joinedSlug = (string) ($joinedCommunity['slug'] ?? '');
+                                $joinedVerified = (string) ($joinedCommunity['verification_status'] ?? 'unverified') === 'approved';
+                                $joinedRole = (string) ($joinedCommunity['role'] ?? 'member') === 'manager';
+                                ?>
+                                <a href="<?= e(url('/komunitas/' . rawurlencode($joinedSlug))) ?>" class="cm-profile-community-item">
+                                    <?= render_component('community-logo', ['community' => $joinedCommunity, 'size' => 'sm']) ?>
+                                    <div class="cm-profile-community-copy">
+                                        <strong><?= e((string) ($joinedCommunity['name'] ?? 'Komunitas')) ?></strong>
+                                        <span><?= e((string) ($joinedCommunity['category_name'] ?? 'Komunitas')) ?><?= !empty($joinedCommunity['district_name']) ? ' - ' . e((string) $joinedCommunity['district_name']) : '' ?></span>
+                                        <?php if (!empty($joinedCommunity['joined_at'])): ?>
+                                            <small>Bergabung <?= e(tanggal_indonesia((string) $joinedCommunity['joined_at'])) ?></small>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="cm-profile-community-badges">
+                                        <?php if ($joinedRole): ?>
+                                            <?= render_component('badge', ['label' => 'Pengelola', 'variant' => 'primary', 'icon' => 'shield']) ?>
+                                        <?php endif; ?>
+                                        <?php if ($joinedVerified): ?>
+                                            <?= render_component('badge', ['label' => 'Terverifikasi', 'variant' => 'success', 'icon' => 'shield-check']) ?>
+                                        <?php endif; ?>
+                                    </div>
+                                    <i data-lucide="chevron-right" class="cm-profile-community-arrow" aria-hidden="true"></i>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+    </section>
 </div>
 
 <dialog id="edit-profile-modal"
