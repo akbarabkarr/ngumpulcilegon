@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\District;
@@ -109,6 +110,7 @@ final class AdminUmkmController extends AdminController
 
         try {
             $umkmId = Umkm::create([
+                'user_id' => $data['user_id'],
                 'category_id' => $data['category_id'],
                 'name' => $data['name'],
                 'slug' => $slug,
@@ -268,6 +270,7 @@ final class AdminUmkmController extends AdminController
 
         try {
             Umkm::update($umkmId, [
+                'user_id' => $data['user_id'],
                 'category_id' => $data['category_id'],
                 'name' => $data['name'],
                 'description' => $data['description'],
@@ -390,6 +393,7 @@ final class AdminUmkmController extends AdminController
         $values = [
             'name' => (string) ($old['name'] ?? ($umkm['name'] ?? '')),
             'category_id' => (string) ($old['category_id'] ?? ($umkm['category_id'] ?? '')),
+            'user_id' => (string) ($old['user_id'] ?? ($umkm['user_id'] ?? '')),
             'description' => (string) ($old['description'] ?? ($umkm['description'] ?? '')),
             'address' => (string) ($old['address'] ?? ($umkm['address'] ?? '')),
             'district_id' => (string) ($old['district_id'] ?? ($umkm['district_id'] ?? '')),
@@ -411,6 +415,7 @@ final class AdminUmkmController extends AdminController
             'districts' => District::all('name ASC'),
             'villages' => Village::allWithDistrict(),
             'categories' => UmkmCategory::all('sort_order ASC, name ASC'),
+            'owners' => Database::select("SELECT id, name, email FROM users WHERE deleted_at IS NULL AND status = 'active' ORDER BY name ASC"),
             'gallery' => $umkm !== null ? $service->decodeGallery($umkm['gallery'] ?? null) : [],
         ]);
     }
@@ -438,6 +443,7 @@ final class AdminUmkmController extends AdminController
         return [
             'name' => (string) $request->input('name', ''),
             'category_id' => (string) $request->input('category_id', ''),
+            'user_id' => (string) $request->input('user_id', ''),
             'description' => (string) $request->input('description', ''),
             'address' => (string) $request->input('address', ''),
             'district_id' => (string) $request->input('district_id', ''),
@@ -477,6 +483,7 @@ final class AdminUmkmController extends AdminController
     {
         $name = trim(preg_replace('/\s+/', ' ', (string) $request->input('name', '')) ?? '');
         $categoryRaw = trim((string) $request->input('category_id', ''));
+        $ownerRaw = trim((string) $request->input('user_id', ''));
         $description = trim((string) $request->input('description', ''));
         $address = trim(preg_replace('/\s+/', ' ', (string) $request->input('address', '')) ?? '');
         $districtRaw = trim((string) $request->input('district_id', ''));
@@ -500,6 +507,20 @@ final class AdminUmkmController extends AdminController
 
         if ($categoryId < 1 || UmkmCategory::find($categoryId) === null) {
             $errors['category_id'] = 'Pilih kategori UMKM yang valid.';
+        }
+
+        $ownerId = ctype_digit($ownerRaw) ? (int) $ownerRaw : 0;
+
+        if ($ownerId > 0) {
+            $ownerRow = Database::selectOne(
+                "SELECT id FROM users WHERE id = ? AND deleted_at IS NULL AND status = 'active' LIMIT 1",
+                [$ownerId],
+            );
+
+            if ($ownerRow === null) {
+                $errors['user_id'] = 'Pemilik UMKM yang dipilih tidak ditemukan.';
+                $ownerId = 0;
+            }
         }
 
         if ($description === '') {
@@ -571,6 +592,7 @@ final class AdminUmkmController extends AdminController
 
         return [
             'name' => $name,
+            'user_id' => $ownerId > 0 ? $ownerId : null,
             'category_id' => $categoryId,
             'description' => $description,
             'address' => $address,

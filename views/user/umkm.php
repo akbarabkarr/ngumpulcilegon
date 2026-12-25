@@ -86,6 +86,19 @@ $umkmUrl = static function (array $overrides = [], bool $resetFilters = false) u
         'tagBottom' => ['icon' => 'map-pin', 'label' => 'Kota Cilegon, Banten'],
     ]) ?>
 
+    <section class="places-section" aria-label="Pendaftaran UMKM">
+        <div class="umkm-directory-actions">
+            <a href="<?= e(url('/umkm/daftar')) ?>" class="btn btn-primary btn-md">
+                <i data-lucide="plus" class="btn-icon-left" aria-hidden="true"></i>
+                <span class="btn-label">Daftarkan UMKM</span>
+            </a>
+            <a href="<?= e(url('/umkm/saya')) ?>" class="btn btn-secondary btn-md">
+                <i data-lucide="store" class="btn-icon-left" aria-hidden="true"></i>
+                <span class="btn-label">UMKM Saya</span>
+            </a>
+        </div>
+    </section>
+
     <!-- Kategori UMKM -->
     <section class="places-section" aria-labelledby="umkm-category-title">
         <div class="places-section-head">

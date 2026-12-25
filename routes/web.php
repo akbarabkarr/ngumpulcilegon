@@ -19,6 +19,7 @@ use App\Controllers\AdminModerationController;
 use App\Controllers\AdminPlaceCategoryController;
 use App\Controllers\AdminUmkmCategoryController;
 use App\Controllers\AdminUmkmController;
+use App\Controllers\AdminUmkmModerationController;
 use App\Controllers\AdminPlaceController;
 use App\Controllers\AdminReportController;
 use App\Controllers\AdminUserController;
@@ -33,6 +34,7 @@ use App\Controllers\MapController;
 use App\Controllers\NotificationController;
 use App\Controllers\OrganizerController;
 use App\Controllers\PlaceController;
+use App\Controllers\ProductController;
 use App\Controllers\ProfileController;
 use App\Controllers\PublicProfileController;
 use App\Controllers\RegistrationController;
@@ -40,6 +42,7 @@ use App\Controllers\ReportController;
 use App\Controllers\SavedEventController;
 use App\Controllers\SearchController;
 use App\Controllers\UmkmController;
+use App\Controllers\UmkmRegistrationController;
 use App\Middleware\Authenticate;
 use App\Middleware\EnsureAdmin;
 use App\Middleware\EnsureGuest;
@@ -187,6 +190,48 @@ $router->post('/cari/riwayat/hapus-semua', [SearchController::class, 'clearHisto
 ]);
 $router->get('/pengguna/{id}', [PublicProfileController::class, 'show'], [Authenticate::class]);
 
+// Product Catalog: etalase produk UMKM Kota Cilegon.
+$router->get('/produk', [ProductController::class, 'index'], [Authenticate::class]);
+$router->get('/produk/saya', [ProductController::class, 'mine'], [Authenticate::class]);
+$router->get('/produk/buat', [ProductController::class, 'create'], [Authenticate::class]);
+$router->post('/produk', [ProductController::class, 'store'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->get('/produk/{id}/edit', [ProductController::class, 'edit'], [Authenticate::class]);
+$router->post('/produk/{id}/hapus', [ProductController::class, 'destroy'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+]);
+$router->post('/produk/{id}', [ProductController::class, 'update'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 30, 'window' => 60]],
+]);
+$router->get('/produk/{id}', [ProductController::class, 'show'], [Authenticate::class]);
+
+// Pendaftaran UMKM mandiri & halaman UMKM Saya (rute statis sebelum /umkm/{slug}).
+$router->get('/umkm/daftar', [UmkmRegistrationController::class, 'createForm'], [Authenticate::class]);
+$router->post('/umkm/daftar', [UmkmRegistrationController::class, 'store'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->get('/umkm/saya', [UmkmRegistrationController::class, 'mine'], [Authenticate::class]);
+$router->get('/umkm/saya/{id}/edit', [UmkmRegistrationController::class, 'editForm'], [Authenticate::class]);
+$router->post('/umkm/saya/{id}/kirim', [UmkmRegistrationController::class, 'resubmit'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 20, 'window' => 60]],
+]);
+$router->post('/umkm/saya/{id}', [UmkmRegistrationController::class, 'update'], [
+    Authenticate::class,
+    VerifyCsrfToken::class,
+    [RateLimit::class, ['max' => 30, 'window' => 60]],
+]);
+$router->get('/umkm/saya/{id}', [UmkmRegistrationController::class, 'show'], [Authenticate::class]);
+
 // UMKM Discovery: direktori usaha lokal Kota Cilegon.
 $router->get('/umkm', [UmkmController::class, 'index'], [Authenticate::class]);
 $router->post('/umkm/{slug}/simpan', [UmkmController::class, 'toggleSave'], [
@@ -326,6 +371,14 @@ $router->post('/admin/kategori/{id}', [AdminCategoryController::class, 'update']
 $router->get('/admin/umkm', [AdminUmkmController::class, 'index'], $adminMiddleware);
 $router->get('/admin/umkm/buat', [AdminUmkmController::class, 'create'], $adminMiddleware);
 $router->post('/admin/umkm', [AdminUmkmController::class, 'store'], $adminPostMiddleware);
+
+// Moderasi pengajuan UMKM (rute statis sebelum /admin/umkm/{id}).
+$router->get('/admin/umkm/pengajuan', [AdminUmkmModerationController::class, 'index'], $adminMiddleware);
+$router->get('/admin/umkm/pengajuan/{id}', [AdminUmkmModerationController::class, 'show'], $adminMiddleware);
+$router->post('/admin/umkm/pengajuan/{id}/proses', [AdminUmkmModerationController::class, 'underReview'], $adminPostMiddleware);
+$router->post('/admin/umkm/pengajuan/{id}/setujui', [AdminUmkmModerationController::class, 'approve'], $adminPostMiddleware);
+$router->post('/admin/umkm/pengajuan/{id}/revisi', [AdminUmkmModerationController::class, 'requestRevision'], $adminPostMiddleware);
+$router->post('/admin/umkm/pengajuan/{id}/tolak', [AdminUmkmModerationController::class, 'reject'], $adminPostMiddleware);
 
 // Kategori UMKM (rute statis sebelum /admin/umkm/{id}).
 $router->get('/admin/umkm/kategori', [AdminUmkmCategoryController::class, 'index'], $adminMiddleware);

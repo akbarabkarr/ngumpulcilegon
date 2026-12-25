@@ -26,7 +26,7 @@ $gsConfig = [
                        class="gs-input"
                        type="search"
                        name="q"
-                       placeholder="Cari event, komunitas, tempat, UMKM, atau pengguna..."
+                       placeholder="Cari event, komunitas, tempat, UMKM, produk, atau pengguna..."
                        maxlength="100"
                        autocomplete="off"
                        data-global-search-input>

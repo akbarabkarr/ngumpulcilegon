@@ -13,6 +13,11 @@ $typeMeta = [
     'event_cancelled' => ['icon' => 'x-circle', 'tone' => 'danger'],
     'verification_approved' => ['icon' => 'badge-check', 'tone' => 'success'],
     'verification_rejected' => ['icon' => 'shield-x', 'tone' => 'danger'],
+    'umkm_submitted' => ['icon' => 'send', 'tone' => 'primary'],
+    'umkm_under_review' => ['icon' => 'search', 'tone' => 'primary'],
+    'umkm_needs_revision' => ['icon' => 'triangle-alert', 'tone' => 'warning'],
+    'umkm_approved' => ['icon' => 'badge-check', 'tone' => 'success'],
+    'umkm_rejected' => ['icon' => 'x-circle', 'tone' => 'danger'],
     'report_resolved' => ['icon' => 'shield-check', 'tone' => 'success'],
     'report_dismissed' => ['icon' => 'flag', 'tone' => 'neutral'],
     'violation_confirmed' => ['icon' => 'shield-alert', 'tone' => 'warning'],
@@ -70,6 +75,9 @@ $defaultTypeMeta = ['icon' => 'bell', 'tone' => 'primary'];
                 $type = (string) ($notification['type'] ?? '');
                 $meta = $typeMeta[$type] ?? $defaultTypeMeta;
                 $createdAt = (string) ($notification['created_at'] ?? '');
+                $relatedId = (int) ($notification['related_id'] ?? 0);
+                $isUmkmNotification = str_starts_with($type, 'umkm_') && $relatedId > 0;
+                $detailUrl = $isUmkmNotification ? url('/umkm/saya/' . $relatedId) : '';
                 ?>
                 <article class="notification-card<?= $isUnread ? ' is-unread' : '' ?>"
                          data-notification-id="<?= e((string) ($notification['id'] ?? '')) ?>">
@@ -104,6 +112,13 @@ $defaultTypeMeta = ['icon' => 'bell', 'tone' => 'primary'];
                                 <?= e(tanggal_indonesia($createdAt, true)) ?>
                             </time>
                         </p>
+
+                        <?php if ($detailUrl !== ''): ?>
+                            <a href="<?= e($detailUrl) ?>" class="btn btn-secondary btn-sm" style="margin-top:0.5rem">
+                                <i data-lucide="arrow-right" class="btn-icon-left" aria-hidden="true"></i>
+                                <span class="btn-label">Lihat Detail Pengajuan UMKM</span>
+                            </a>
+                        <?php endif; ?>
                     </div>
                 </article>
             <?php endforeach; ?>

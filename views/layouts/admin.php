@@ -10,6 +10,7 @@ $adminPendingCount = (int) ($adminPendingCount ?? 0);
 $adminRejectedCount = (int) ($adminRejectedCount ?? 0);
 $adminVerificationPendingCount = (int) ($adminVerificationPendingCount ?? 0);
 $adminCommunityVerificationPendingCount = (int) ($adminCommunityVerificationPendingCount ?? 0);
+$adminUmkmPendingCount = (int) ($adminUmkmPendingCount ?? 0);
 $adminOpenReportCount = (int) ($adminOpenReportCount ?? 0);
 $siteSettings = is_array($siteSettings ?? null) ? $siteSettings : [];
 $siteName = trim((string) ($siteSettings['site_name'] ?? '')) ?: config('app.name');
@@ -29,6 +30,7 @@ $adminNavGroups = [
             ['key' => 'moderation', 'label' => 'Moderasi Konten', 'href' => '/admin/moderasi', 'icon' => 'shield-alert', 'badge' => $adminRejectedCount],
             ['key' => 'verifications', 'label' => 'Verifikasi', 'href' => '/admin/verifikasi', 'icon' => 'shield-check', 'badge' => $adminVerificationPendingCount],
             ['key' => 'community_verifications', 'label' => 'Verifikasi Komunitas', 'href' => '/admin/komunitas/verifikasi', 'icon' => 'badge-check', 'badge' => $adminCommunityVerificationPendingCount],
+            ['key' => 'umkm_moderation', 'label' => 'Moderasi UMKM', 'href' => '/admin/umkm/pengajuan', 'icon' => 'store', 'badge' => $adminUmkmPendingCount],
             ['key' => 'reports', 'label' => 'Laporan', 'href' => '/admin/laporan', 'icon' => 'flag', 'badge' => $adminOpenReportCount],
         ],
     ],

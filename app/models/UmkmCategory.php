@@ -89,7 +89,7 @@ final class UmkmCategory extends Model
         $rows = Database::select(
             "SELECT category_id, COUNT(*) AS total
              FROM umkm_profiles
-             WHERE status = 'active' AND category_id IS NOT NULL
+             WHERE status = 'active' AND verification_status = 'approved' AND category_id IS NOT NULL
              GROUP BY category_id",
         );
 

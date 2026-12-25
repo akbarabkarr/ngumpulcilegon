@@ -27,7 +27,7 @@ final class EvidenceUploadService
         'application/pdf' => 'pdf',
     ];
 
-    private const FOLDERS = ['verification', 'reports', 'community_verification'];
+    private const FOLDERS = ['verification', 'reports', 'community_verification', 'umkm_verification'];
 
     private const MAX_DIMENSION = 8000;
 

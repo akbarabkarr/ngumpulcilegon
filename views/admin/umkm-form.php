@@ -11,6 +11,7 @@ $districts = is_array($districts ?? null) ? $districts : [];
 $villages = is_array($villages ?? null) ? $villages : [];
 $categories = is_array($categories ?? null) ? $categories : [];
 $gallery = is_array($gallery ?? null) ? $gallery : [];
+$owners = is_array($owners ?? null) ? $owners : [];
 $isEdit = $umkm !== null;
 $umkmId = $isEdit ? (int) $umkm['id'] : 0;
 $action = $isEdit ? url('/admin/umkm/' . $umkmId) : url('/admin/umkm');
@@ -73,6 +74,19 @@ $currentPhoto = $isEdit ? trim((string) ($umkm['logo'] ?? '')) : '';
                 <label for="umkm-description">Deskripsi usaha *</label>
                 <textarea class="admin-input<?= isset($errors['description']) ? ' has-error' : '' ?>" id="umkm-description" name="description" rows="4" maxlength="2000" required placeholder="Ceritakan singkat usaha ini, produk atau jasa yang ditawarkan, dan keunggulannya."><?= e((string) ($values['description'] ?? '')) ?></textarea>
                 <?php if (isset($errors['description'])): ?><span class="admin-field-error"><?= e((string) $errors['description']) ?></span><?php endif; ?>
+            </div>
+            <div class="admin-field is-full">
+                <label for="umkm-owner">Pemilik UMKM (akun pengguna)</label>
+                <select class="admin-input<?= isset($errors['user_id']) ? ' has-error' : '' ?>" id="umkm-owner" name="user_id">
+                    <option value="">Belum ada pemilik</option>
+                    <?php foreach ($owners as $owner): ?>
+                        <option value="<?= (int) $owner['id'] ?>" <?= (string) ($values['user_id'] ?? '') === (string) $owner['id'] ? 'selected' : '' ?>>
+                            <?= e((string) $owner['name']) ?> (<?= e((string) $owner['email']) ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if (isset($errors['user_id'])): ?><span class="admin-field-error"><?= e((string) $errors['user_id']) ?></span><?php endif; ?>
+                <span class="admin-field-hint">Akun yang ditautkan dapat mengelola katalog produk UMKM ini melalui halaman Produk UMKM Saya.</span>
             </div>
             <div class="admin-field is-full">
                 <label for="umkm-address">Alamat lengkap *</label>
