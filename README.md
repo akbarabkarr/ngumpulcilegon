@@ -1,92 +1,46 @@
 # NGUMPULCILEGON
 
-## Tentang NGUMPULCILEGON
-
 NGUMPULCILEGON adalah platform digital yang menghubungkan masyarakat, komunitas, penyelenggara kegiatan, tempat aktivitas, dan pelaku UMKM di Kota Cilegon. Melalui satu ruang digital, warga dapat mengenal berbagai kegiatan, komunitas, lokasi aktivitas, dan usaha lokal yang ada di sekitar mereka.
 
 Tujuan utama NGUMPULCILEGON adalah mendukung interaksi, berbagi informasi, dan aktivitas masyarakat lokal Kota Cilegon. Platform ini hadir sebagai tempat untuk menemukan apa yang sedang terjadi di Cilegon, bertemu komunitas yang sesuai, dan mendukung usaha lokal agar lebih mudah dikenal.
 
-> Ada Apa di Cilegon Hari Ini? Yuk Ngumpul!
+Ada Apa di Cilegon Hari Ini? Yuk Ngumpul!
 
 ## Tujuan Website
 
-- Memudahkan masyarakat menemukan kegiatan dan acara di Kota Cilegon.
-- Menghubungkan masyarakat dengan komunitas lokal yang ada di sekitarnya.
-- Memperkenalkan tempat, fasilitas umum, dan lokasi aktivitas masyarakat.
-- Mendukung promosi dan pertumbuhan UMKM lokal.
-- Menyediakan ruang untuk menyimpan, mengikuti, dan berbagi informasi kegiatan serta potensi lokal Cilegon.
+NGUMPULCILEGON dibuat untuk memudahkan masyarakat menemukan kegiatan dan acara di Kota Cilegon. Website ini juga membantu masyarakat terhubung dengan komunitas lokal yang ada di sekitarnya, sekaligus memperkenalkan tempat, fasilitas umum, dan lokasi aktivitas yang dapat digunakan warga.
+
+Selain itu, NGUMPULCILEGON mendukung promosi dan pertumbuhan UMKM lokal agar usaha warga lebih mudah ditemukan. Platform ini juga menyediakan ruang untuk menyimpan, mengikuti, dan berbagi informasi kegiatan serta potensi lokal Cilegon.
 
 ## Fitur Utama
 
-### Peta Cilegon
+**Peta Cilegon** adalah peta interaktif yang menampilkan informasi lokasi dan aktivitas masyarakat di Kota Cilegon. Melalui peta ini, pengguna dapat melihat sebaran event, tempat, dan UMKM langsung di sekitar wilayah Cilegon.
 
-Peta interaktif yang menampilkan informasi lokasi dan aktivitas masyarakat di Kota Cilegon. Pengguna dapat melihat sebaran event, tempat, dan UMKM langsung melalui peta.
+**Jelajahi Event** membantu pengguna menemukan berbagai kegiatan dan acara di Kota Cilegon melalui pencarian, kategori, dan kecamatan. Pengguna dapat melihat detail event, jadwal, lokasi, dan penyelenggara, lalu mendaftar sebagai peserta dan mendapatkan tiket kegiatan. Event juga dapat disimpan untuk dilihat kembali, dan peserta dapat mengikuti check-in kegiatan melalui tiket yang tersedia. Bila menemukan masalah, pengguna dapat melaporkan event atau penyelenggara.
 
-### Jelajahi Event
+Bagi yang menyelenggarakan kegiatan, NGUMPULCILEGON menyediakan ruang untuk membuat dan mengelola event, melihat daftar peserta, serta melakukan check-in peserta.
 
-Membantu pengguna menemukan berbagai kegiatan dan acara di Kota Cilegon berdasarkan pencarian, kategori, dan kecamatan. Pengguna juga dapat:
+**Komunitas** memperkenalkan komunitas lokal di Kota Cilegon beserta kegiatan dan pengumumannya. Pengguna dapat mencari komunitas yang sesuai, melihat profil komunitas, dan mengajukan bergabung. Pengguna yang mengelola komunitas juga dapat mengatur komunitas yang dibuatnya.
 
-- Mencari dan memfilter event yang sesuai.
-- Melihat detail event, jadwal, lokasi, dan penyelenggara.
-- Mendaftar sebagai peserta dan mendapatkan tiket kegiatan.
-- Menyimpan event untuk dilihat kembali.
-- Mengikuti check-in kegiatan melalui tiket yang tersedia.
-- Melaporkan event atau penyelenggara bila ada masalah.
+**Tempat** menampilkan direktori tempat, fasilitas umum, dan lokasi aktivitas masyarakat di Kota Cilegon. Setiap tempat dilengkapi informasi dan lokasi yang dapat dilihat pada peta.
 
-Pengguna yang menyelenggarakan kegiatan juga dapat membuat dan mengelola event, melihat daftar peserta, serta melakukan check-in peserta.
+**UMKM** memperkenalkan usaha lokal Kota Cilegon melalui direktori UMKM. Pengguna dapat melihat profil usaha, lokasi, kontak, dan katalog produk dari setiap UMKM. Pelaku UMKM dapat mendaftarkan usahanya secara mandiri, mengelola profil usaha, serta menambah, mengubah, dan menghapus produk pada katalog usahanya. Setiap pendaftaran UMKM diperiksa dan dimoderasi sebelum ditampilkan secara publik.
 
-### Komunitas
+**Notifikasi** memberikan informasi mengenai aktivitas dan pembaruan yang relevan bagi pengguna, seperti kabar tentang event yang diikuti, status pengajuan, dan aktivitas komunitas. Semua pemberitahuan tersebut dapat dilihat melalui halaman Notifikasi.
 
-Memperkenalkan komunitas lokal di Kota Cilegon beserta kegiatan dan pengumumannya. Pengguna dapat mencari komunitas yang sesuai, melihat profil komunitas, mengajukan bergabung, serta mengelola komunitas yang dibuatnya.
-
-### Tempat
-
-Menampilkan direktori tempat, fasilitas umum, dan lokasi aktivitas masyarakat di Kota Cilegon. Setiap tempat dilengkapi informasi dan lokasi yang dapat dilihat pada peta.
-
-### UMKM
-
-Memperkenalkan usaha lokal Kota Cilegon melalui direktori UMKM. Pengguna dapat melihat profil usaha, lokasi, kontak, dan katalog produk dari setiap UMKM.
-
-Pelaku UMKM juga dapat mendaftarkan usahanya secara mandiri, mengelola profil usaha, serta menambah, mengubah, dan menghapus produk pada katalog usahanya. Setiap pendaftaran UMKM diperiksa dan dimoderasi sebelum ditampilkan secara publik.
-
-### Notifikasi
-
-Memberikan informasi mengenai aktivitas dan pembaruan yang relevan bagi pengguna, seperti kabar tentang event yang diikuti, status pengajuan, dan aktivitas komunitas. Notifikasi dapat dilihat melalui halaman Notifikasi.
-
-### Pencarian
-
-Memudahkan pengguna menemukan event, komunitas, tempat, UMKM, produk, dan pengguna lain melalui satu kolom pencarian terpadu. Pencarian dilengkapi saran otomatis dan riwayat pencarian pengguna.
+**Pencarian** memudahkan pengguna menemukan event, komunitas, tempat, UMKM, produk, dan pengguna lain melalui satu kolom pencarian terpadu. Pencarian dilengkapi saran otomatis dan riwayat pencarian pengguna.
 
 ## Manfaat bagi Pengguna
 
-### Masyarakat Umum
+Bagi masyarakat umum, NGUMPULCILEGON membuat kegiatan dan acara di Kota Cilegon lebih mudah diketahui. Masyarakat juga dapat menemukan komunitas, tempat aktivitas, dan UMKM lokal dalam satu platform, serta terlibat langsung dengan mendaftar event dan bergabung ke komunitas.
 
-- Lebih mudah mengetahui kegiatan dan acara yang berlangsung di Kota Cilegon.
-- Dapat menemukan komunitas, tempat aktivitas, dan UMKM lokal dalam satu platform.
-- Dapat terlibat langsung dengan mendaftar event dan bergabung ke komunitas.
+Bagi penyelenggara event, NGUMPULCILEGON menjadi tempat untuk mempublikasikan dan mengelola event secara mandiri. Penyelenggara dapat menjangkau masyarakat yang mencari kegiatan di Kota Cilegon, mengelola peserta, dan mengatur check-in kegiatan.
 
-### Penyelenggara Event
+Bagi komunitas lokal, NGUMPULCILEGON menyediakan halaman profil untuk memperkenalkan komunitas dan kegiatannya. Pengelola komunitas dapat mengelola anggota dan menyampaikan pengumuman, sehingga komunitas lebih mudah ditemukan oleh masyarakat yang mencari kegiatan yang sesuai.
 
-- Dapat mempublikasikan dan mengelola event secara mandiri.
-- Dapat menjangkau masyarakat yang mencari kegiatan di Kota Cilegon.
-- Dapat mengelola peserta dan check-in kegiatan.
+Bagi pengelola tempat, direktori Tempat dan peta membantu memperkenalkan lokasi dan fasilitas kepada masyarakat. Informasi tempat dan aktivitas di dalamnya menjadi lebih mudah ditemukan oleh warga Cilegon.
 
-### Komunitas Lokal
-
-- Memiliki halaman profil untuk memperkenalkan komunitas dan kegiatannya.
-- Dapat mengelola anggota dan menyampaikan pengumuman kepada anggota komunitas.
-- Lebih mudah ditemukan oleh masyarakat yang mencari komunitas yang sesuai.
-
-### Pengelola Tempat
-
-- Tempat dan fasilitas dapat diketahui oleh masyarakat melalui direktori Tempat dan peta.
-- Informasi lokasi dan aktivitas di tempat lebih mudah ditemukan.
-
-### Pelaku UMKM
-
-- Dapat mendaftarkan dan mengelola profil usaha secara mandiri.
-- Memiliki etalase produk untuk menampilkan produk yang dijual.
-- Lebih mudah ditemukan masyarakat Kota Cilegon melalui direktori UMKM, katalog produk, peta, dan pencarian.
+Bagi pelaku UMKM, NGUMPULCILEGON memberikan kesempatan untuk mendaftarkan dan mengelola profil usaha secara mandiri. Pelaku UMKM juga memiliki etalase produk untuk menampilkan barang yang dijual, sehingga usahanya lebih mudah ditemukan melalui direktori UMKM, katalog produk, peta, dan pencarian.
 
 ## Wilayah Layanan
 
